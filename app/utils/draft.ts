@@ -117,6 +117,13 @@ export const newDraft = (settings: Draft['settings'] = DEFAULT_SETTINGS): Draft 
   method: 'GET', url: '', params: [], headers: [], auth: { type: 'none' }, bodyType: 'none', body: '', form: [], parts: [], graphql: { query: '', variables: '' }, assertions: [], actions: [], settings,
 });
 
+/** A request from the demo on the website, given as its path. Anyone can write a link with one, so it can only be for the practice API. */
+export function draftFromDemo(path: string, settings?: Draft['settings']): Draft | undefined {
+  const { origin, href: url } = new URL(path, 'https://api.lemock.dev');
+  if (origin !== 'https://api.lemock.dev') return;
+  return { ...newDraft(settings), url, params: queryFields(url), assertions: [{ expression: 'res.status', operator: 'eq', value: '200' }] };
+}
+
 function bodyTypeOf(body: string, contentType: string): BodyType {
   if (!body.trim()) return 'none';
   if (/x-www-form-urlencoded/i.test(contentType)) return 'form';

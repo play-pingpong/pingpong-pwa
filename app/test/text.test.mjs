@@ -69,3 +69,10 @@ test('compared lines are lined up, and unchanged stretches can be hidden', () =>
     assert.deepEqual(all.flatMap((row) => row.after?.text ?? []), b);
   }
 });
+
+test('a link from the website can only bring a request for the practice API', () => {
+  const { url, params, assertions, method } = draft.draftFromDemo('/orders?limit=3&fields=id,status');
+  assert.deepEqual([method, url, params.map(({ name, value }) => `${name}=${value}`)], ['GET', 'https://api.lemock.dev/orders?limit=3&fields=id,status', ['limit=3', 'fields=id,status']]);
+  assert.deepEqual(assertions, [{ expression: 'res.status', operator: 'eq', value: '200' }]);
+  for (const path of ['https://evil.test/x', '//evil.test/x', '\\\\evil.test', 'http://api.lemock.dev/x', 'javascript:alert(1)']) assert.equal(draft.draftFromDemo(path), undefined, path);
+});

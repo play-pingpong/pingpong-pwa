@@ -65,6 +65,7 @@ What is new in the web app and the browser extension. [`core`](packages/core/CHA
 - The copy of the last 15 requests that was kept in the browser account and never used
 
 ### Added
+- **Open from the Website**: The demo at www.playpingpong.app can open its request in the app, with its check. You decide when it is sent
 - **Collection Runs**: A new screen with every request by folder, the reason for each failure in words, and the checks, the response and what was sent next to it. Requests that only suffer from another failure are "not sent"
 - **Earlier Runs**: The last 20 runs of a collection, without their responses. See what is new since the last one, what fails often, and compare two
 - Run a collection several times, or once for each row of a CSV or JSON file. The set up is remembered, and says when a request needs a value from one that is off

@@ -26,8 +26,9 @@ import { Tabs, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { AppProvider, useApp } from '../contexts/AppContext';
 import { PassphraseProvider } from '../contexts/PassphraseContext';
 import { ThemeProvider } from '../contexts/ThemeContext';
-import { isBlank, type ScreenTab, type Tab } from '../hooks/useTabs';
+import { isBlank, type RequestTab, type ScreenTab, type Tab } from '../hooks/useTabs';
 import { storage } from '../utils/database';
+import { draftFromDemo } from '../utils/draft';
 import { isDialogOpen, keysOf, shortcutOf } from '../utils/shortcuts';
 
 // There is only room for one thing at a time, for example in a window next to another one
@@ -41,7 +42,7 @@ type View = 'request' | 'history' | 'collections';
 
 function Workbench() {
   const app = useApp();
-  const { tabs, runsElsewhere, activeTab, openRequest, openScreen, collections, hasHistory, settings } = app;
+  const { tabs, runsElsewhere, activeTab, openRequest, openScreen, collections, hasHistory, settings, requestDefaults } = app;
   const isNarrow = useSyncExternalStore(watchNarrow, () => narrow.matches);
   const [view, setView] = useState<View>('request');
   const [isSearching, setIsSearching] = useState(false);
@@ -68,7 +69,7 @@ function Workbench() {
   }, []);
 
   useEffect(() => {
-    receiveTab().then((tab) => {
+    receiveTab(requestDefaults).then((tab) => {
       if (!tab) return;
       if (tab.kind === 'request') openRequest(tab);
       else openScreen(tab);
@@ -164,10 +165,16 @@ async function openInBrowserTab(tab: Tab) {
   }
 }
 
-async function receiveTab(): Promise<Tab | undefined> {
-  const id = new URLSearchParams(location.search).get('open');
-  if (!id) return;
+/** What this page was opened for: a tab of another page, or a request from the demo on the website, such as `?serve=/products/7`. It is never sent by itself. */
+async function receiveTab(requestDefaults: RequestTab['draft']['settings']): Promise<ScreenTab | Partial<RequestTab> & { kind: 'request' } | undefined> {
+  const query = new URLSearchParams(location.search);
+  const [id, path] = [query.get('open'), query.get('serve')];
+  if (!id && !path) return;
   history.replaceState(null, '', location.pathname);
+  if (path) {
+    const draft = draftFromDemo(path, requestDefaults);
+    return draft && { kind: 'request', draft };
+  }
   const key = `handoff_${id}`;
   const { [key]: tab } = await storage.get(key);
   await storage.remove(key);
