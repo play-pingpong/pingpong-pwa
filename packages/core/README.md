@@ -7,17 +7,25 @@
 [![npm version](https://img.shields.io/npm/v/@pingpong-js/core.svg)](https://www.npmjs.com/package/@pingpong-js/core)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-## What it is for
+## Why PingPong
 
-[PingPong](https://github.com/play-pingpong) is an open-source toolkit for working with HTTP APIs. Its projects are folders of plain text files that describe requests, environments and test suites, in an open [format](https://github.com/play-pingpong/pingpong-format). The [web app](https://www.playpingpong.app/table/) creates such projects, and this library is what runs them there.
+PingPong is part of building an API, from day one. It isn't one more testing tool that comes in when the work is done.
 
-Use it when you want to
+Usually, the same knowledge about an API is written down again and again: as a request someone tries out, as a shared collection, as a test, as a script for CI and as documentation. The copies drift apart, and nobody knows which one is right. With PingPong, the first request you try while writing an endpoint **becomes** the test that protects it, the collection your team shares and the check that runs before every release. It is all kept as plain text in your project, so it grows with your API.
 
-- run a PingPong project from your own tests, scripts or tools
-- build a tool of your own on the same format
+[Read the whole story](https://github.com/play-pingpong) and see how a project develops from the first request to CI.
+
+## What Core adds
+
+Core brings your PingPong projects into your own JavaScript code. It is the engine of the [web app](https://www.playpingpong.app/table/), and you can use it to
+
+- run a project from your existing tests or scripts
+- build a tool of your own on the same [format](https://github.com/play-pingpong/pingpong-format)
 - use one of its building blocks by itself: variables, JSONPath, cookies, response checks or load tests
 
 Core never touches the network or the file system. You give it the files and a function that sends a request. That is why the same code runs in a browser, in Node.js and in tests. Its only dependency is `yaml`.
+
+If you only want to run a project in a terminal or in CI, the [command line](https://github.com/play-pingpong/pingpong-cli) is the easier way.
 
 ## Installation
 
@@ -156,7 +164,7 @@ for (const { condition, passed, message } of results) console.log(passed, condit
 | `header.name` | `==`, `!=`, `contains`, `startsWith`, `endsWith` with a text in quotes, or `exists` |
 | `body`, `body.items[0].id`, `body['first-name']` | All of the above. Numbers, `true`, `false` and `null` are written without quotes. |
 
-PingPong projects use a different, stricter set of checks, which is described in the [project format](https://github.com/play-pingpong/pingpong-format#assertions).
+PingPong projects use a different, stricter set of checks, which is described in the [project format](https://github.com/play-pingpong/pingpong-format/blob/trunk/SPECIFICATION.md#assertions).
 
 ### Load tests
 
@@ -180,14 +188,24 @@ console.log(metrics.requests.completed, metrics.requests.failed, metrics.latency
 
 An error, or a response with status 0, counts as failed. `getCurrentMetrics()` returns intermediate results, and `stop()` ends the test early. Only test servers that you are allowed to put under load.
 
-## Related packages
+## The PingPong family
 
-- [`@pingpong-js/fetch`](https://www.npmjs.com/package/@pingpong-js/fetch): an HTTP client that fits as the `send` function
-- [pingpong-cli](https://github.com/play-pingpong/pingpong-cli): runs the same projects from the command line, without JavaScript
+Every product can be used on its own. The web app, the command line and Core all work with the same projects.
 
-## Contributing and support
+| Product | Use it to | Status |
+|---|---|---|
+| [**Web app**](https://www.playpingpong.app/table/) | Build requests, collections and test suites, run them, and see why something failed | Available |
+| [**Browser extension**](https://github.com/play-pingpong/pingpong-extension) | Let the web app reach servers that don't allow requests from web pages | In review at the stores |
+| [**Command line**](https://github.com/play-pingpong/pingpong-cli) | Run projects in a terminal and in CI/CD | In development |
+| [**Fetch**](https://www.npmjs.com/package/@pingpong-js/fetch) | Call APIs from your application | Available |
+| [**Project format**](https://github.com/play-pingpong/pingpong-format) | Understand the files of a project, or build a tool of your own | Available |
 
-The source is in [pingpong-pwa](https://github.com/play-pingpong/pingpong-pwa/tree/trunk/packages/core). Please open [issues](https://github.com/play-pingpong/pingpong-pwa/issues) there, and see the [support page](https://www.playpingpong.app/support) for questions. The [changelog](https://github.com/play-pingpong/pingpong-pwa/blob/trunk/packages/core/CHANGELOG.md) lists all changes.
+## Help and development
+
+- **Questions and problems:** the [support page](https://www.playpingpong.app/support) helps with common ones and says how to reach us.
+- **Bugs and ideas:** open an [issue](https://github.com/play-pingpong/pingpong-pwa/issues).
+- **Working on the code:** the [development guide](https://github.com/play-pingpong/pingpong-pwa/blob/trunk/DEVELOPMENT.md) explains the setup, the structure and the tests. The [contributing guide](https://github.com/play-pingpong/.github/blob/trunk/CONTRIBUTING.md) applies to all PingPong projects.
+- **Security problems:** please report them [privately](https://github.com/play-pingpong/.github/blob/trunk/SECURITY.md).
 
 ## License
 
