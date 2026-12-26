@@ -2,9 +2,9 @@
 
 # PingPong web app
 
-The API client, at [www.playpingpong.app/table](https://www.playpingpong.app/table/). It needs no installation, works without a connection after the first visit, and keeps its data in the browser, in IndexedDB. The folder and the package are still called `extension`, because the settings at Cloudflare name them.
+The API client, at [www.playpingpong.app/table](https://www.playpingpong.app/table/). It needs no installation, works without a connection after the first visit, and keeps its data in the browser, in IndexedDB.
 
-A web page can only read answers from servers that allow it (CORS). For all other servers it uses the browser extension in [bridge](../bridge/README.md), when that is installed. `utils/bridge.ts` connects the two.
+A web page can only read answers from servers that allow it (CORS). For all other servers it uses the [browser extension](https://github.com/play-pingpong/pingpong-extension), when that is installed. `app/utils/bridge.ts` connects the two.
 
 ## ✨ Features
 
@@ -30,7 +30,7 @@ A web page can only read answers from servers that allow it (CORS). For all othe
 - **Test suites**: Some requests of a collection in an order of their own, to run here or with any other PingPong client
 - **Collection runs**: One after another, several at once, repeated, or once for each row of a CSV or JSON file. Failures are explained, and earlier runs can be compared
 - **Environments**: Use a variable as `{{name}}`, and compare the values of all environments side by side. Secret values are never exported
-- **Project files**: Import and export the [format](../format/README.md) all PingPong clients share
+- **Project files**: Import and export the [format](https://github.com/play-pingpong/pingpong-format) all PingPong clients share
 
 ### Responses and History
 - **Formatted responses**: Highlighted JSON, XML and HTML, with a JSONPath filter
@@ -51,8 +51,8 @@ To deploy on every push, connect this repository once in the Cloudflare dashboar
 |---|---|
 | Worker name | `pingpong-table` |
 | Production branch | `trunk` |
-| Root directory | `extension` |
-| Build command | `pnpm -w build:core && pnpm -w build:fetch && pnpm build:pwa` |
+| Root directory | `app` |
+| Build command | `pnpm -w build:core && pnpm build:pwa` |
 | Deploy command | `pnpm run deploy:pwa` |
 
 Cloudflare looks for `wrangler.jsonc` in the root directory. Connect [pingpong-website](https://github.com/play-pingpong/pingpong-website) first, because it sets up the domain.
@@ -105,7 +105,7 @@ curl -X POST https://api.lemock.dev/users \
 
 ### Sharing a Project
 
-A project is a folder of text files that every PingPong client can use. The [format](../format/README.md) describes it.
+A project is a folder of text files that every PingPong client can use. The [format](https://github.com/play-pingpong/pingpong-format) describes it.
 
 - **Import**: zip the folder and choose it with **+**, then **Import**. You see what is in it first, and can use it to update a collection you already have. If the project has test suites, choose one when you run the collection.
 - **Export**: choose **Export** in the **...** menu of the collection. Secret values are left out, so everyone enters their own.
@@ -143,29 +143,41 @@ Current versions of Chrome, Edge, Firefox and Safari.
 
 ### Commands
 
+You need Node 20 or newer and [pnpm](https://pnpm.io/installation).
+
 ```bash
-pnpm dev:pwa       # builds it again after each change, into builds/pwa
+git clone --recurse-submodules https://github.com/play-pingpong/pingpong-pwa.git
+cd pingpong-pwa
+pnpm install
+pnpm build:core    # the web app uses the built library
+pnpm dev:pwa       # builds the web app again after each change, into builds/pwa
 pnpm preview:pwa   # shows that at http://localhost:3000
 pnpm build:pwa     # for production
 pnpm type-check
-pnpm test
+pnpm test          # needs the submodule: core runs the test cases of the format
 ```
 
 ### Project Structure
 
 ```
-extension/
-├── assets/          # Icons, the page, and the page after signing in
-├── components/      # React components
-├── contexts/        # React contexts
-├── hooks/           # Custom hooks
-├── manifests/       # Web app manifest, and the headers for Cloudflare
-├── pages/           # Where the app starts
-├── test/            # Tests
-├── utils/           # Utilities
-└── package.json
+pingpong-pwa/
+├── app/                 # The web app
+│   ├── assets/          # Icons, the page, and the page after signing in
+│   ├── components/      # React components
+│   ├── contexts/        # React contexts
+│   ├── hooks/           # Custom hooks
+│   ├── manifests/       # Web app manifest, and the headers for Cloudflare
+│   ├── pages/           # Where the app starts
+│   ├── test/            # Tests
+│   └── utils/           # Utilities
+├── packages/core/       # @pingpong-js/core: reads and runs projects, variables, checks, cookies
+└── format/              # The project format and its test cases, from pingpong-format
 ```
+
+[`@pingpong-js/core`](packages/core/README.md) is on npm for others too. To release it, set the version and the date in its changelog, merge that, and start the workflow **Publish Core**.
 
 ---
 
 PingPong is a product of [0xlabs.space](https://www.0xlabs.space), developed by [0xdps](https://www.dps.codes/).
+
+The other repositories are on the [page of PingPong](https://github.com/play-pingpong). [CHANGELOG.md](CHANGELOG.md) says what is new. MIT licensed, see [LICENSE](LICENSE).

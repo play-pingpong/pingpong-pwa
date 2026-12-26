@@ -1,0 +1,15 @@
+{
+  "name": "@pingpong-js/pwa-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The PingPong web app, and core, the library that reads and runs its projects",
+  "scripts": {
+    "build:core": "pnpm --filter @pingpong-js/core run build",
+    "build:pwa": "pnpm --filter pingpong-pwa run build:pwa",
+    "build:all": "pnpm run build:core && pnpm run build:pwa",
+    "dev:pwa": "pnpm --filter pingpong-pwa run dev:pwa",
+    "preview:pwa": "pnpm --filter pingpong-pwa run preview:pwa",
+    "type-check": "pnpm -r run type-check",
+    "test": "pnpm -r run test"
+  }
+}

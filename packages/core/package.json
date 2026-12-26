@@ -27,7 +27,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/play-pingpong/pingpong-js.git",
+    "url": "git+https://github.com/play-pingpong/pingpong-pwa.git",
     "directory": "packages/core"
   },
   "keywords": [

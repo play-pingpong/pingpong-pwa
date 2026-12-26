@@ -15,7 +15,7 @@ It works in Node 18 or newer and in browsers, and sends nothing itself. To send 
 
 ### Project format
 
-Reads a [PingPong project](https://github.com/play-pingpong/pingpong-js/tree/trunk/format) and runs its test suites. You load the files and make the network calls, so it works in Node and browsers.
+Reads a [PingPong project](https://github.com/play-pingpong/pingpong-format) and runs its test suites. You load the files and make the network calls, so it works in Node and browsers.
 
 ```typescript
 import { readProject, runSuite } from '@pingpong-js/core';
@@ -128,7 +128,7 @@ for (const { condition, passed, message } of results) console.log(passed, condit
 | `header.name` | `==`, `!=`, `contains`, `startsWith`, `endsWith` and a text in quotes, or `exists` |
 | `body`, `body.items[0].id`, `body['first-name']` | All of them. Numbers, `true`, `false` and `null` need no quotes |
 
-Projects have their own checks, see [the format](https://github.com/play-pingpong/pingpong-js/tree/trunk/format).
+Projects have their own checks, see [the format](https://github.com/play-pingpong/pingpong-format).
 
 ### Load tests
 

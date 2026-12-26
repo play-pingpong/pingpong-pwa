@@ -1,0 +1,33 @@
+# Installed and built
+node_modules/
+dist/
+builds/
+coverage/
+.vite/
+.wrangler/
+*.tsbuildinfo
+*.log
+
+# Packed for a store or a registry
+*.zip
+*.crx
+*.xpi
+*.tgz
+
+# Keys and passwords
+.env
+.env.*
+*.env
+!.env.example
+*.pem
+*.pfx
+
+# Systems and editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Notes and settings for one computer
+CLAUDE.md
+.claude/

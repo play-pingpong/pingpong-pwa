@@ -1,0 +1,38 @@
+name: Publish Core
+
+# npm trusts this file in this repository, so there is no token. On npm it is named under "Trusted publishing" of the package.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write # For the release on GitHub
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: pnpm/action-setup@v3
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24 # npm needs 11.5.1 for publishing without a token
+          registry-url: https://registry.npmjs.org
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run build:core
+      - run: pnpm --filter @pingpong-js/core test
+      - name: Publish on npm
+        working-directory: packages/core
+        run: |
+          pnpm pack --pack-destination "$RUNNER_TEMP/packed"
+          npm publish "$RUNNER_TEMP"/packed/*.tgz --access public
+      - name: Create the release on GitHub
+        run: |
+          version=$(node -p "require('./packages/core/package.json').version")
+          gh release create "core-v$version" --target "$GITHUB_SHA" --title "@pingpong-js/core v$version" --notes "On npm: https://www.npmjs.com/package/@pingpong-js/core/v/$version. What is new is in the [changelog](https://github.com/$GITHUB_REPOSITORY/blob/trunk/packages/core/CHANGELOG.md)."
+        env:
+          GH_TOKEN: ${{ github.token }}
