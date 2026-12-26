@@ -3,7 +3,7 @@
   "short_name": "PingPong",
   "description": "Sends requests to an API and checks what comes back.",
   "start_url": "./",
-  "display": "standalone",
+  "display": "browser",
   "background_color": "#0f0f17",
   "theme_color": "#fb4414",
   "orientation": "any",

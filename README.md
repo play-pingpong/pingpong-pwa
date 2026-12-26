@@ -49,7 +49,7 @@ To deploy on every push, connect this repository once in the Cloudflare dashboar
 
 | Setting | Value |
 |---|---|
-| Worker name | `pingpong-table` |
+| Worker name | `pingpong-pwa` |
 | Production branch | `trunk` |
 | Root directory | `app` |
 | Build command | `pnpm -w build:core && pnpm build:pwa` |
