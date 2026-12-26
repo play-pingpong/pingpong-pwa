@@ -16,6 +16,7 @@ What is new in the web app and the browser extension. [`core`](packages/core/CHA
 - The history keeps up to about 25 MB, and no bodies over 5 MB. The limit on the number of requests counts for each workspace
 - **Postman Import** keeps authorization, also of folders and the collection, url-encoded forms, GraphQL bodies, variables, and headers and parameters that are switched off. It lists what isn't supported
 - **Postman Export** has authorization, variables, and headers that are switched off. Secret values are left out
+- The web app no longer offers to install itself. It still starts without a connection
 - The extension needs Chrome 121, Firefox 142 or Safari
 - The web app is now in [pingpong-pwa](https://github.com/play-pingpong/pingpong-pwa) and the extension in [pingpong-extension](https://github.com/play-pingpong/pingpong-extension)
 - PingPong starts empty. The 100 example requests that used to be added are now a small example you can open: five requests with checks and a test suite, at [LeMock](https://www.lemock.dev). An example you already have stays, with its addresses updated because `mockly.codes` is offline
