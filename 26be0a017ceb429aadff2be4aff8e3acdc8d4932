@@ -1,0 +1,23 @@
+README.md
+  s_4ec2a7dc5bbdb0::t_752e6a39e1b3ca 90
+app/utils/bridge.ts
+  s_4ec2a7dc5bbdb0::t_8fa29bd46500f9 11
+packages/core/README.md
+  s_4ec2a7dc5bbdb0::t_bf6a53ba763ee9 198
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "26be0a017ceb429aadff2be4aff8e3acdc8d4932",
+  "prompts": {},
+  "sessions": {
+    "s_4ec2a7dc5bbdb0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c1a961f8-1c1d-450a-b73f-442f43864e0d",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Devendra Pratap <dps.manit@gmail.com>"
+    }
+  }
+}
