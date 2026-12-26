@@ -8,7 +8,7 @@ const browser = globalThis.navigator?.userAgent ?? '';
 /** It never lets a web app call http addresses, and asks for each server that an extension wants to reach */
 export const isSafari = /^((?!chrom|android).)*safari/i.test(browser);
 /** The extension's pages in the stores. Empty until it is out there, and then the hints link to it. */
-const STORES = { chrome: '', firefox: '', safari: '' };
+const STORES = { chrome: 'https://chromewebstore.google.com/detail/pingpong-api-testing-tool/gbabdmkdmcdoiniobiijnlkamaplleaa', firefox: '', safari: '' };
 export const STORE_URL = STORES[isSafari ? 'safari' : /firefox/i.test(browser) ? 'firefox' : 'chrome'];
 
 let extension: Extension | null = null;
