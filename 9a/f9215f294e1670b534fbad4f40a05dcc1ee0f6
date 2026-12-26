@@ -1,0 +1,25 @@
+CHANGELOG.md
+  s_4ec2a7dc5bbdb0::t_84d65437393bd2 68
+app/pages/App.tsx
+  s_4ec2a7dc5bbdb0::t_8ea8b19ab525b2 29,31,45,72,168-172,174-177
+app/test/text.test.mjs
+  s_4ec2a7dc5bbdb0::t_655c1128f87243 72-78
+app/utils/draft.ts
+  s_4ec2a7dc5bbdb0::t_1e27db3d05c253 120-126
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9af9215f294e1670b534fbad4f40a05dcc1ee0f6",
+  "prompts": {},
+  "sessions": {
+    "s_4ec2a7dc5bbdb0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c1a961f8-1c1d-450a-b73f-442f43864e0d",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Devendra Pratap <dps.manit@gmail.com>"
+    }
+  }
+}
