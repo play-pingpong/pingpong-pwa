@@ -2,50 +2,130 @@
 
 # PingPong web app
 
-The API client, at [www.playpingpong.app/table](https://www.playpingpong.app/table/). It needs no installation, works without a connection after the first visit, and keeps its data in the browser, in IndexedDB.
+**An API client that runs in a browser tab.** Send HTTP requests, organize them in collections, check the responses and run whole test suites, without installing anything or creating an account.
 
-A web page can only read answers from servers that allow it (CORS). For all other servers it uses the [browser extension](https://github.com/play-pingpong/pingpong-extension), when that is installed. `app/utils/bridge.ts` connects the two.
+[**Open the app**](https://www.playpingpong.app/table/) · [Website](https://www.playpingpong.app/) · [Support](https://www.playpingpong.app/support) · [Privacy](https://www.playpingpong.app/privacy)
 
-## ✨ Features
+[![Build and Test](https://github.com/play-pingpong/pingpong-pwa/actions/workflows/test.yml/badge.svg)](https://github.com/play-pingpong/pingpong-pwa/actions/workflows/test.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-### Wide and Narrow
-- **Full page**: Collections, request and response next to each other
-- **Narrow window**: One of them at a time, for example next to the page you are working on
-- **Light and dark theme**: Follows your system, or choose one in Settings
-- **Keyboard**: Send with `Cmd/Ctrl+Enter`, save with `Cmd/Ctrl+S`. Settings lists all shortcuts
-- **Search**: Find requests, history, variables and commands with the button at the top or `Cmd/Ctrl+Shift+P`, in Firefox `Cmd/Ctrl+J`
+## About PingPong
 
-### Requests
-- **HTTP methods**: GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS
-- **Params, headers and form fields**: Switch rows off without deleting them
-- **Bodies**: JSON, GraphQL, XML, text, and forms with or without files
-- **Authentication**: Basic, bearer token, API key and OAuth 2.0, for one request, or from its folder or collection
-- **Saved values**: Click a value in a response to use it in the next request
-- **cURL**: Paste a command into the address, or copy a request as cURL
-- **Tabs**: Work on several requests at once
+[PingPong](https://github.com/play-pingpong) is an open-source toolkit for working with HTTP APIs. Its idea is that you describe a request once, in a plain text file, and use it everywhere: in the browser, in the terminal, in CI and in your own code. All PingPong tools read the same [project format](https://github.com/play-pingpong/pingpong-format).
 
-### Workspaces, Collections and Environments
-- **Workspaces**: Separate collections, environments and history, for example one per product
-- **Collections**: Folders, drag and drop, and auth, headers, variables and checks for a whole collection or folder
-- **Test suites**: Some requests of a collection in an order of their own, to run here or with any other PingPong client
-- **Collection runs**: One after another, several at once, repeated, or once for each row of a CSV or JSON file. Failures are explained, and earlier runs can be compared
-- **Environments**: Use a variable as `{{name}}`, and compare the values of all environments side by side. Secret values are never exported
-- **Project files**: Import and export the [format](https://github.com/play-pingpong/pingpong-format) all PingPong clients share
+This repository contains two parts of it:
 
-### Responses and History
-- **Formatted responses**: Highlighted JSON, XML and HTML, with a JSONPath filter
-- **Checks**: Status, headers, body, time and size
-- **Image preview**, and every file saved as it was sent
-- **History**: See any earlier request as it was sent, with its response, and replay or edit it. Optionally encrypted with a passphrase
-- **Compare**: See in words and line by line what changed between two responses
+| Part | Folder | What it is |
+|---|---|---|
+| **Web app** | [`app`](app) | The API client at [www.playpingpong.app/table](https://www.playpingpong.app/table/) |
+| **Core** | [`packages/core`](packages/core) | [`@pingpong-js/core`](https://www.npmjs.com/package/@pingpong-js/core), the library that reads and runs PingPong projects. The app is built on it, and you can use it in your own code. |
 
----
+## Features
 
-## ☁️ Deploy
+**Requests**
+- All common methods, with query and path parameters, headers and form fields that can be switched off without deleting them
+- JSON, GraphQL, XML, text and form bodies, including file uploads
+- Basic, bearer, API key and OAuth 2.0 authentication, set for one request, a folder or a whole collection
+- Import from cURL, and copy any request as cURL
 
-`pnpm build:pwa` writes the web app to `builds/pwa`. It works at any path. On Cloudflare it is a Worker that only serves these files: `wrangler.jsonc` has its address and `manifests/pwa-headers` its headers.
+**Collections and environments**
+- Folders with shared headers, authentication, variables and checks
+- Environments with `{{variables}}`, compared side by side. The values of secrets are never exported.
+- Separate workspaces, for example one for each product
+- Import from Postman and OpenCollection, and export as a [PingPong project](https://github.com/play-pingpong/pingpong-format) for Git
 
-To deploy on every push, connect this repository once in the Cloudflare dashboard, under Workers:
+**Checks and runs**
+- Checks on status, headers, body and response time
+- Values from one response used in the next request, chosen by clicking them
+- Runs of a collection or a test suite: in order, in parallel, repeated, or once for each row of a CSV or JSON file
+- An explanation for each failure, and a comparison with earlier runs
+
+**Responses and history**
+- Formatted JSON, XML and HTML with a JSONPath filter, and previews of images
+- A history with every request as it was sent, to look at, repeat or compare
+
+**Everyday use**
+- Works offline after the first visit
+- Light and dark theme, keyboard shortcuts and a command palette
+- Fits into a narrow window next to your work
+
+## Your data
+
+There is no account, and PingPong has no server that sees your requests. They go from your browser straight to the address you enter. Collections, environments and history are stored in your browser (IndexedDB), and a passphrase can encrypt the history and open tabs. In **Settings**, you can back everything up to a file or delete it.
+
+## Requests to other servers
+
+Browsers only let a web page read responses from servers that allow it. This rule is called CORS. Many APIs don't allow it, so the app would never see their responses.
+
+The [PingPong browser extension](https://github.com/play-pingpong/pingpong-extension) solves this. When it is installed and you have allowed it, the app hands such requests to the extension, which sends them. Without the extension, the app still works with every server that allows web pages, and explains when a request fails for this reason.
+
+## Getting started
+
+1. Open [the app](https://www.playpingpong.app/table/).
+2. Enter `https://api.lemock.dev/users` and press **Send**. [LeMock](https://www.lemock.dev) is a free API for practicing.
+3. Save the request with `Ctrl+S`, or `Cmd+S` on a Mac, and choose a new collection for it.
+4. Open **Environments**, create one with a variable `BASE_URL`, and use it as `{{BASE_URL}}/users`.
+5. Choose **Run** in the menu of the collection to send all its requests and see which checks pass.
+
+To share a collection, choose **Export** in its menu. You get a zip file with one text file for each request. Unpack it into your Git repository, and teammates can import it again. The menu for workspaces exports a whole workspace the same way.
+
+## Development
+
+### Requirements
+
+- Node.js 20 or newer
+- [pnpm](https://pnpm.io/installation) 9
+
+### Setup
+
+```bash
+git clone --recurse-submodules https://github.com/play-pingpong/pingpong-pwa.git
+cd pingpong-pwa
+pnpm install
+pnpm build:core      # the app uses the built library
+pnpm dev:pwa         # rebuilds the app after each change
+pnpm preview:pwa     # in a second terminal: http://localhost:3000
+```
+
+### Commands
+
+| Command | What it does |
+|---|---|
+| `pnpm build:core` | Builds `@pingpong-js/core` |
+| `pnpm dev:pwa` | Builds the app into `builds/pwa` and watches for changes |
+| `pnpm preview:pwa` | Serves the built app at `http://localhost:3000` |
+| `pnpm build:pwa` | Builds the app for production |
+| `pnpm test` | Runs the tests of the app and of core. Core also runs the test cases of the project format, which need the Git submodule. |
+| `pnpm type-check` | Checks the types |
+
+### Project structure
+
+```
+pingpong-pwa/
+├── app/                    The web app
+│   ├── pages/              Entry point and main layout
+│   ├── components/         React components, with the basic controls in components/ui
+│   ├── hooks/, contexts/   State: tabs, collections, environments, settings
+│   ├── utils/              Logic without a user interface: sending, running, importing, storing
+│   ├── manifests/          Web app manifest and HTTP headers
+│   ├── test/               Tests
+│   └── wrangler.jsonc      Hosting settings for Cloudflare
+├── packages/core/          @pingpong-js/core
+└── format/                 Git submodule: pingpong-format, with the shared test cases
+```
+
+### How it is built
+
+The app uses React 19, TypeScript, Tailwind CSS 4, components based on shadcn/ui and Base UI, CodeMirror 6 and Vite. It has no backend: the build is a set of static files.
+
+- **`app/utils/send.ts`** builds and sends a request.
+- **`app/utils/bridge.ts`** talks to the browser extension and decides whether a request goes through it.
+- **`app/utils/collectionRunner.ts`** runs collections and suites with the help of core.
+- **`app/utils/database.ts`** stores everything in IndexedDB.
+
+## Deployment
+
+Every push to `trunk` deploys the app to Cloudflare Workers, which serves the static files. The connection is set up once in the Cloudflare dashboard:
 
 | Setting | Value |
 |---|---|
@@ -55,129 +135,25 @@ To deploy on every push, connect this repository once in the Cloudflare dashboar
 | Build command | `pnpm -w build:core && pnpm build:pwa` |
 | Deploy command | `pnpm run deploy:pwa` |
 
-Cloudflare looks for `wrangler.jsonc` in the root directory. Connect [pingpong-website](https://github.com/play-pingpong/pingpong-website) first, because it sets up the domain.
+`app/wrangler.jsonc` contains the address, and `app/manifests/pwa-headers` the security headers. To host the app yourself, serve the folder `builds/pwa` from any web server. It works at any path.
 
-A new version is there the next time someone opens or reloads the app. Pages that are open keep running the version they started with.
+### Releasing core
 
----
+1. Set the new version in `packages/core/package.json` and describe the changes in its [changelog](packages/core/CHANGELOG.md).
+2. Merge that into `trunk`.
+3. Start the workflow **Publish Core** on GitHub. It tests the package and publishes it on npm.
 
-## 🎯 Quick Start
+## Contributing
 
-### Simple GET Request
+Bug reports and pull requests are welcome. Please read the [contributing guide](https://github.com/play-pingpong/.github/blob/trunk/CONTRIBUTING.md) first, and report security problems [privately](https://github.com/play-pingpong/.github/blob/trunk/SECURITY.md). The [changelog](CHANGELOG.md) lists what has changed.
 
-1. Open the app
-2. Enter URL: `https://api.lemock.dev/users`
-3. Click **Send**
-4. View formatted response
+## Related projects
 
-### POST with JSON
+- [pingpong-extension](https://github.com/play-pingpong/pingpong-extension): the browser extension for this app
+- [pingpong-cli](https://github.com/play-pingpong/pingpong-cli): runs the same projects in a terminal or CI
+- [pingpong-format](https://github.com/play-pingpong/pingpong-format): the specification of the project format
+- [pingpong-js](https://github.com/play-pingpong/pingpong-js): the HTTP client that the app uses
 
-1. Select method: **POST**
-2. Enter URL: `https://api.lemock.dev/users`
-3. Select **Body** tab → **raw** → **JSON**
-4. Enter JSON:
-```json
-{
-  "name": "John Doe",
-  "email": "john@example.com"
-}
-```
-5. Click **Send**
+## License
 
-### Import cURL Command
-
-1. Copy a cURL command:
-```bash
-curl -X POST https://api.lemock.dev/users \
-  -H "Content-Type: application/json" \
-  -d '{"name":"Jane"}'
-```
-2. Click **cURL Import** button
-3. Paste and import
-4. Request is auto-filled!
-
-### Using Collections
-
-1. Open **Collections** and choose **New collection**
-2. Send a request and save it to the collection with `Cmd/Ctrl+S`
-3. Use the **...** menu of the collection to add folders or to **Run** it
-4. Choose **Collection settings** or **Folder settings** there for auth, headers, variables, checks and the timeout that all its requests share, and for test suites
-
-### Sharing a Project
-
-A project is a folder of text files that every PingPong client can use. The [format](https://github.com/play-pingpong/pingpong-format) describes it.
-
-- **Import**: zip the folder and choose it with **+**, then **Import**. You see what is in it first, and can use it to update a collection you already have. If the project has test suites, choose one when you run the collection.
-- **Export**: choose **Export** in the **...** menu of the collection. Secret values are left out, so everyone enters their own.
-- **Whole workspace**: import and export it from the workspace menu at the top.
-
-### Environment Variables
-
-1. Open **Environments** below your collections
-2. Choose **New environment** and name it "dev"
-3. Add variables:
-   - `BASE_URL` = `https://api.lemock.dev`
-   - `API_KEY` = `dev_key_123`
-4. Use in requests: `{{BASE_URL}}/users`
-5. Switch environments at the top of the window
-
----
-
-## 🌐 Browser Support
-
-Current versions of Chrome, Edge, Firefox and Safari.
-
----
-
-## 🛠️ Development
-
-### Tech Stack
-
-- **React 19** - UI framework
-- **TypeScript** - Type-safe code
-- **Tailwind CSS 4** - Styling, with the colours in `theme.css`
-- **shadcn/ui on Base UI** - Components in `components/ui`
-- **CodeMirror 6** - Code editor
-- **Lucide React** - Icons
-- **Vite 5** - Build tool
-
-### Commands
-
-You need Node 20 or newer and [pnpm](https://pnpm.io/installation).
-
-```bash
-git clone --recurse-submodules https://github.com/play-pingpong/pingpong-pwa.git
-cd pingpong-pwa
-pnpm install
-pnpm build:core    # the web app uses the built library
-pnpm dev:pwa       # builds the web app again after each change, into builds/pwa
-pnpm preview:pwa   # shows that at http://localhost:3000
-pnpm build:pwa     # for production
-pnpm type-check
-pnpm test          # needs the submodule: core runs the test cases of the format
-```
-
-### Project Structure
-
-```
-pingpong-pwa/
-├── app/                 # The web app
-│   ├── assets/          # Icons, the page, and the page after signing in
-│   ├── components/      # React components
-│   ├── contexts/        # React contexts
-│   ├── hooks/           # Custom hooks
-│   ├── manifests/       # Web app manifest, and the headers for Cloudflare
-│   ├── pages/           # Where the app starts
-│   ├── test/            # Tests
-│   └── utils/           # Utilities
-├── packages/core/       # @pingpong-js/core: reads and runs projects, variables, checks, cookies
-└── format/              # The project format and its test cases, from pingpong-format
-```
-
-[`@pingpong-js/core`](packages/core/README.md) is on npm for others too. To release it, set the version and the date in its changelog, merge that, and start the workflow **Publish Core**.
-
----
-
-PingPong is a product of [0xlabs.space](https://www.0xlabs.space), developed by [0xdps](https://www.dps.codes/).
-
-The other repositories are on the [page of PingPong](https://github.com/play-pingpong). [CHANGELOG.md](CHANGELOG.md) says what is new. MIT licensed, see [LICENSE](LICENSE).
+[MIT](LICENSE). PingPong is a product of [0xlabs.space](https://www.0xlabs.space), developed by [0xdps](https://www.dps.codes/).
