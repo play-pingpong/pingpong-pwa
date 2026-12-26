@@ -10,5 +10,7 @@
   "routes": [
     { "pattern": "www.playpingpong.app/table", "zone_name": "playpingpong.app" },
     { "pattern": "www.playpingpong.app/table/*", "zone_name": "playpingpong.app" }
-  ]
+  ],
+  // Cloudflare builds a preview of every pull request, and its check fails without this. It may be empty.
+  "previews": {}
 }

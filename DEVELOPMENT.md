@@ -87,6 +87,7 @@ Every push to `trunk` deploys the app to Cloudflare Workers, which serves the st
 | Root directory | `app` |
 | Build command | `pnpm -w build:core && pnpm build:pwa` |
 | Deploy command | `pnpm run deploy:pwa` |
+| Preview command | `npx wrangler preview`, for pull requests |
 
 `app/wrangler.jsonc` contains the address, and `app/manifests/pwa-headers` the security headers. To host the app yourself, serve the folder `builds/pwa` from any web server. It works at any path.
 
