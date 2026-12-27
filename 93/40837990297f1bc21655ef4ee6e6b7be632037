@@ -1,0 +1,20 @@
+app/components/RequestEditor.tsx
+  s_5832d11cdbb10c::t_dbf00efa0e1ae5 148
+  s_5832d11cdbb10c::t_3d71d2bb4b8d57 136-138
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9340837990297f1bc21655ef4ee6e6b7be632037",
+  "prompts": {},
+  "sessions": {
+    "s_5832d11cdbb10c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cda606fc-e307-4043-b315-976997d5038f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Devendra Pratap <dps.manit@gmail.com>"
+    }
+  }
+}
