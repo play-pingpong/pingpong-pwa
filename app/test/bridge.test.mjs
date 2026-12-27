@@ -86,6 +86,15 @@ test('a request that fails or is cancelled ends like with fetch', async () => {
   assert.deepEqual(asked.map(({ type }) => type), ['send', 'stop']);
   assert.equal(asked[1].request, asked[0].request);
 
+  // What came of a stream of events before it was stopped is an answer
+  let end;
+  await extension(true, ({ type }) => (type === 'send' ? new Promise((resolve) => { end = resolve; }) : (end({ isAllowed: true, kind: 'basic', status: 200, headers: [['content-type', 'text/event-stream']], body: btoa('data: 1\n\n') }), {})));
+  const stream = new AbortController();
+  const events = bridge.fetchAnywhere('http://a.test/', { signal: stream.signal });
+  await tick();
+  stream.abort();
+  assert.equal(await (await events).text(), 'data: 1\n\n');
+
   await extension(true, async () => ({ isGone: true, error: 'Reload' }));
   await assert.rejects(bridge.fetchAnywhere('http://a.test/'), /Reload/);
   assert.equal(bridge.getExtension(), null);

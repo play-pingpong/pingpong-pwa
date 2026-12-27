@@ -273,7 +273,7 @@ function LastRun({ collection, node }: { collection: any; node: any }) {
 
 /** The variables that its requests use, with what they are now, and a way to give a value to those that have none */
 function Needs({ collection, node }: { collection: any; node: any }) {
-  const { environments, placeOf, sendSaved, keepInEnvironment } = useApp();
+  const { environments, placeOf, sendSaved, keepValue } = useApp();
   const [sending, setSending] = useState('');
   const place = placeOf(collection.id);
   const needs = useMemo(() => needsOf(collection, allRequests(node), { ...place, collection, environments }), [collection, node, environments, place.saved, place.inUse]);
@@ -281,7 +281,7 @@ function Needs({ collection, node }: { collection: any; node: any }) {
   if (!needs.length) return null;
   const type = async (name: string) => {
     const value = await askText({ title: `Value of ${name}`, label: `In ${place.inUse}`, action: 'Save' });
-    if (value) await keepInEnvironment(collection.id, { [name]: value }, { isSecret: isSecretName(name) });
+    if (value) await keepValue({ collectionId: collection.id }, name, value, isSecretName(name));
   };
   const send = async (request: any) => {
     setSending(request.id);

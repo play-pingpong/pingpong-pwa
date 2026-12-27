@@ -47,7 +47,7 @@ export default function SettingsView({ isNarrow, onPassphrase }: { isNarrow: boo
   const exportData = async () => {
     const isAllowed = await confirm({
       title: 'Back up everything?',
-      description: `The file has every workspace${isPassphraseSet ? ', without the encrypted history' : ' and its history'}. Secret variables, credentials in Auth and in headers, cookies and your passphrase are left out. Addresses, bodies and files of imported collections are in it as they are, so check them before you share the file.`,
+      description: 'The file has every workspace with its collections and environments, and your settings. The history, secret variables, credentials in Auth and in headers, cookies and your passphrase are left out. Addresses, bodies and files of imported collections are in it as they are, so check them before you share the file.',
       action: 'Save the file',
       isSafe: true,
     });
@@ -57,7 +57,7 @@ export default function SettingsView({ isNarrow, onPassphrase }: { isNarrow: boo
     try {
       const { history } = await storage.get('history');
       const data = fromBackup(JSON.parse(await file.text()), history);
-      if (!(await confirm({ title: `Restore ${file.name}?`, description: 'This replaces the workspaces, collections, environments, history and settings you have now with the ones in the file. Encrypted history is never in a file, so it stays. It can\'t be undone.', action: 'Replace my data' }))) return;
+      if (!(await confirm({ title: `Restore ${file.name}?`, description: `This replaces the workspaces, collections, environments${data.history ? ', history' : ''} and settings you have now with the ones in the file.${data.history ? '' : ' Your history stays.'} It can't be undone.`, action: 'Replace my data' }))) return;
       await storage.set(data);
       location.reload();
     } catch (error) {
@@ -114,11 +114,11 @@ export default function SettingsView({ isNarrow, onPassphrase }: { isNarrow: boo
               <Row label="Keep" note={`For each workspace. Bodies over ${MOST_IN_BODY / 1e6} MB aren't kept.`}><span className="w-36 shrink-0"><Amount label="How many requests to keep" unit="requests" min={10} max={1000} value={settings.maxHistoryItems} onChange={(maxHistoryItems) => updateSettings({ maxHistoryItems })} /></span></Row>
               <Row
                 label={<span className="flex items-center gap-2">{isPassphraseSet ? <Lock className="size-4 text-success" /> : <LockOpen className="size-4 text-muted-foreground" />}{isPassphraseSet ? 'Encrypted with a passphrase' : 'Not encrypted'}</span>}
-                note={isPassphraseSet ? 'PingPong asks for it once each time you open it.' : 'Requests often hold tokens. Without a passphrase, anyone who can use this browser profile can read them.'}
+                note={isPassphraseSet ? 'PingPong asks for it once each time you open it.' : 'With a passphrase, the history, secret values, tokens and passwords are encrypted. Without one, anyone who can use this browser profile can read them.'}
               >
                 <span className="flex shrink-0 flex-wrap justify-end gap-2">
                   {!isPassphraseSet && <Button variant="outline" onClick={() => onPassphrase('set')}>Set a passphrase</Button>}
-                  {isPassphraseSet && isLocked && <Button onClick={() => onPassphrase('unlock')}>Unlock history</Button>}
+                  {isPassphraseSet && isLocked && <Button onClick={() => onPassphrase('unlock')}>Unlock</Button>}
                   {isPassphraseSet && currentPassphrase && <Button variant="outline" onClick={() => onPassphrase('change')}>Change</Button>}
                   {isPassphraseSet && currentPassphrase && <Button variant="outline" onClick={() => onPassphrase('remove')}>Remove</Button>}
                 </span>

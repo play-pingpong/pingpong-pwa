@@ -1,14 +1,15 @@
 import React, { useState } from 'react';
-import { ChevronRight, Copy, Download, Folder, FolderOpen, FolderPlus, Pencil, Play, Plus, Settings, Terminal, Trash2 } from 'lucide-react';
+import { ChevronRight, Copy, Download, Folder, FolderDown, FolderOpen, FolderPlus, FolderSync, Pencil, Play, Plus, Settings, Terminal, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { v4 as uuidv4 } from 'uuid';
 import { cn } from 'cn';
 import { useApp } from '../contexts/AppContext';
 import { useStored } from '../hooks/useStored';
 import { toCurl } from '../utils/curl';
 import { newDraft, toDraft, toRequest } from '../utils/draft';
 import { addItem, allFolders, allRequests, changeItems, copyItem, defaultsOf, foldersIn, isFolder, moveItem, parentsOf, requestsIn, sendingOf, withInherited, withSending } from '../utils/project';
-import { Method } from './bits';
+import { readIncomingFolder } from '../utils/importing';
+import { askForFolder, canOpenFolders, isCancelled, linkFolder, linkedFolder, saveInFolder } from '../utils/projectFolder';
+import { Method, messageOf } from './bits';
 import { askText, confirm } from './Dialogs';
 import RowMenu, { type RowAction } from './RowMenu';
 import { openExport, openImport } from './TransferDialogs';
@@ -44,14 +45,14 @@ export function useCollectionActions() {
   return {
     createCollection: async () => {
       const name = await askText({ title: 'New collection', label: 'Name', action: 'Create' });
-      if (name) await updateCollections((all) => [...all, { id: uuidv4(), name, requests: [], folders: [], createdAt: Date.now(), updatedAt: Date.now() }]);
+      if (name) await updateCollections((all) => [...all, { id: crypto.randomUUID(), name, requests: [], folders: [], createdAt: Date.now(), updatedAt: Date.now() }]);
     },
     /** Environments can have the name of one that is there already, so they can get another */
     addWithEnvironments,
-    importCollection: openImport,
+    importCollection: () => openImport(),
     exportCollection: (collection: any) => openExport(collection.id),
     duplicateCollection: async (collection: any) => {
-      const { folder: _, ...copy } = copyItem(collection, uuidv4);
+      const { folder: _, ...copy } = copyItem(collection, () => crypto.randomUUID());
       const own = environments.filter(({ project }) => project === collection.id).map((environment) => ({ ...environment, name: `${environment.name} copy`, project: copy.id }));
       await addWithEnvironments({ ...copy, name: `${collection.name} copy`, isDefault: false, createdAt: Date.now(), updatedAt: Date.now() }, own);
     },
@@ -60,6 +61,39 @@ export function useCollectionActions() {
       if (!(await confirm({ title: `Delete ${collection.name}?`, description: `This deletes the collection and its ${requestCount(count)} from ${workspace.name}. It can't be undone.`, action: 'Delete collection' }))) return;
       await updateCollections((all) => all.filter(({ id }) => id !== collection.id));
       await forgetRuns([collection.id]);
+      await linkFolder(collection.id, undefined);
+    },
+    /** Saves the project in its folder on this computer, after saying what that changes */
+    saveInFolder: async (collection: any) => {
+      try {
+        const { handle, plan, save } = await saveInFolder(collection, environments);
+        const { added, changed, removed, conflicts } = plan;
+        if (!added.length && !changed.length && !removed.length) {
+          await save();
+          return void toast.success(`${handle.name} has the same files already`);
+        }
+        const say = (what: string, paths: string[]) => (paths.length ? [`${what} ${paths.length > 4 ? `${paths.length} files` : paths.join(', ')}.`] : []);
+        const isSure = await confirm({
+          title: `Save in the folder ${handle.name}?`,
+          description: [...say('Adds', added), ...say('Changes', changed), ...say('Deletes', removed), ...say('Somebody else changed these since then, and that would be lost:', conflicts), 'Secret values, and tokens and passwords you typed, stay in PingPong.'].join(' '),
+          action: conflicts.length ? 'Replace them' : 'Save', isSafe: !conflicts.length && !removed.length,
+        });
+        if (!isSure) return;
+        await save();
+        toast.success(`Saved in ${handle.name}`);
+      } catch (error) {
+        if (!isCancelled(error)) toast.error(`It could not be saved in the folder: ${messageOf(error)}`);
+      }
+    },
+    /** Shows what changed in the folder of a collection, to take it over */
+    readFromFolder: async (collection: any) => {
+      try {
+        const linked = await linkedFolder(collection.id);
+        const handle = linked?.handle ?? await askForFolder('read');
+        openImport({ incoming: await readIncomingFolder(handle), target: collection.id });
+      } catch (error) {
+        if (!isCancelled(error)) toast.error(`The folder could not be read: ${messageOf(error)}`);
+      }
     },
     openSettings: (collection: any, folderId?: string) => openScreen({ kind: 'collection', collectionId: collection.id, folderId }),
     openRunner: (collection: any) => openScreen({ kind: 'runner', collectionId: collection.id }),
@@ -108,7 +142,7 @@ export default function CollectionTree({ search, onOpen }: { search: string; onO
   const addFolder = async (collection: any, parentId: string) => {
     const name = await askText({ title: 'New folder', label: 'Name', action: 'Create' });
     if (!name) return;
-    await edit(collection.id, (current) => addItem(current, parentId, { id: uuidv4(), type: 'folder', name, requests: [], folders: [] }));
+    await edit(collection.id, (current) => addItem(current, parentId, { id: crypto.randomUUID(), type: 'folder', name, requests: [], folders: [] }));
     setOpen(parentId, true);
   };
   const addRequest = async (collection: any, parentId: string) => {
@@ -122,7 +156,7 @@ export default function CollectionTree({ search, onOpen }: { search: string; onO
     const isSet = (key: 'timeout' | 'followRedirects') => isIn.some((node) => defaultsOf(node).settings[key] !== undefined);
     const settings = withSending(requestDefaults, { ...(!isSet('timeout') && { timeout }), ...(!isSet('followRedirects') && { followRedirects }) });
     const draft = { ...newDraft(settings), ...(hasAuth && { auth: { type: 'inherit' as const } }) };
-    const request = { id: uuidv4(), type: 'request', name, ...toRequest(draft), createdAt: Date.now(), updatedAt: Date.now() };
+    const request = { id: crypto.randomUUID(), type: 'request', name, ...toRequest(draft), createdAt: Date.now(), updatedAt: Date.now() };
     await edit(collection.id, (current) => addItem(current, parentId, request));
     setOpen(parentId, true);
     openRequest({ draft, name, saved: { name, draft }, collectionId: collection.id, requestId: request.id });
@@ -192,7 +226,7 @@ export default function CollectionTree({ search, onOpen }: { search: string; onO
       const isActive = activeTab.kind === 'request' && activeTab.requestId === item.id;
       const menu: RowAction[] = [
         { label: 'Rename', icon: Pencil, onClick: () => rename(collection, item) },
-        { label: 'Duplicate', icon: Copy, onClick: () => editItem(collection.id, item.id, (current) => [current, { ...copyItem(current, uuidv4), name: `${current.name} copy` }]) },
+        { label: 'Duplicate', icon: Copy, onClick: () => editItem(collection.id, item.id, (current) => [current, { ...copyItem(current, () => crypto.randomUUID()), name: `${current.name} copy` }]) },
         { label: 'Copy as cURL', icon: Terminal, onClick: async () => { await navigator.clipboard.writeText(toCurl(withInherited(toRequest(toDraft(item)), collections.find(({ id }) => id === collection.id), item.id))); toast.success('Copied as cURL'); } },
         'separator',
         { label: 'Delete', icon: Trash2, isDestructive: true, onClick: () => remove(collection, item) },
@@ -226,6 +260,10 @@ export default function CollectionTree({ search, onOpen }: { search: string; onO
             { label: 'Run', icon: Play, onClick: () => { actions.openRunner(full); onOpen(); } },
             { label: 'Collection settings', icon: Settings, onClick: () => { actions.openSettings(full); onOpen(); } },
             { label: 'Export', icon: Download, onClick: () => actions.exportCollection(full) },
+            ...(canOpenFolders() ? [
+              { label: 'Save in its folder', icon: FolderDown, onClick: () => actions.saveInFolder(full) },
+              { label: 'Update from its folder', icon: FolderSync, onClick: () => actions.readFromFolder(full) },
+            ] : []),
             { label: 'Duplicate', icon: Copy, onClick: () => actions.duplicateCollection(full) },
           ] satisfies RowAction[])
         : ([{ label: 'Folder settings', icon: Settings, onClick: () => { actions.openSettings(collection, folder.id); onOpen(); } }] satisfies RowAction[])),

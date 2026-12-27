@@ -106,6 +106,13 @@ for (const { name, workspace, collection, environment, folder, request, sends, e
   });
 }
 
+for (const { name, files, requests, problems } of load('projects.json').cases) {
+  test(`projects: ${name}`, () => {
+    const project = projectFrom(files);
+    assert.deepEqual([[...project.requests.keys()], [...project.problems.keys()].sort()], [requests, problems]);
+  });
+}
+
 for (const { name, files, reads, error } of load('workspaces.json').cases) {
   test(`workspaces: ${name}`, () => {
     const read = () => readWorkspace(Object.fromEntries(Object.entries(files).map(([path, data]) => [path, JSON.stringify(data)])));

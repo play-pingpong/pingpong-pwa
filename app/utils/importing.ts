@@ -1,32 +1,46 @@
 import type { Collection } from '@pingpong-js/core';
-import { v4 as uuidv4 } from 'uuid';
 import type { Environment } from '../hooks/useEnvironments';
 import { SIZE, toProjectAssertion } from './assertions';
 import { isCredentialHeader } from './backup';
 import { CollectionImportExport } from './collectionImportExport';
 import { toDraft, toRequest } from './draft';
 import { allFolders, allRequests, defaultsOf, filesToCollection, foldersIn, isFolder, requestsIn, slug } from './project';
+import { importOpenApi, isOpenApi, parseOpenApi } from './openapi';
+import { readFolder } from './projectFolder';
 import { unzipProject } from './projectZip';
 import { suitesOf } from './suites';
+import { needsOf, textAround } from './variables';
 
 export interface Incoming {
-  kind: 'PingPong or OpenCollection project' | 'Postman collection' | 'PingPong collection';
+  kind: 'PingPong or OpenCollection project' | 'Postman collection' | 'OpenAPI description' | 'PingPong collection';
   collection: Collection;
   environments: Environment[];
   /** What has no place here, and isn't imported */
   leftOut: string[];
   /** Files that can't be shown here, but stay in the project */
   notShown: string[];
+  /** The folder on this computer that it was read from */
+  folder?: { handle: any; files: Record<string, string> };
+}
+
+function fromFiles(files: Record<string, string>): Incoming {
+  if (files['workspace.yml']) throw new Error('it has a whole workspace. Use Import a workspace in the workspace menu.');
+  return { kind: 'PingPong or OpenCollection project', leftOut: [], ...filesToCollection(files, () => crypto.randomUUID()) };
+}
+export async function readIncomingFolder(handle: any): Promise<Incoming> {
+  const files = await readFolder(handle);
+  if (!files['opencollection.yml'] && !files['workspace.yml']) throw new Error('it has no opencollection.yml. Choose the folder of a project.');
+  return { ...fromFiles(files), folder: { handle, files } };
 }
 
 /** Reads a file without adding anything. Throws when there is no collection in it. */
 export async function readIncoming(file: File, environments: Environment[]): Promise<Incoming> {
   if (/\.zip$/i.test(file.name)) {
-    const files = unzipProject(new Uint8Array(await file.arrayBuffer()));
-    if (files['workspace.yml']) throw new Error('it has a whole workspace. Use Import a workspace in the workspace menu.');
-    return { kind: 'PingPong or OpenCollection project', leftOut: [], ...filesToCollection(files, uuidv4) };
+    return fromFiles(unzipProject(new Uint8Array(await file.arrayBuffer())));
   }
   const text = await file.text();
+  const description = parseOpenApi(text);
+  if (isOpenApi(description)) return { kind: 'OpenAPI description', ...importOpenApi(description), environments: [], notShown: [] };
   const { collection, leftOut } = CollectionImportExport.importFromJSON(text, environments);
   const { workspace: _workspace, ...own } = collection as any;
   return { kind: JSON.parse(text).info ? 'Postman collection' : 'PingPong collection', collection: own, environments: [], leftOut, notShown: [] };
@@ -51,6 +65,29 @@ export function contentsOf({ collection, environments }: Incoming): [string, str
   ];
 }
 
+export interface Reach { /** The servers that requests go to, and that hand out tokens */ servers: string[]; /** Values of this workspace that they would get, and whether they are secret */ takes: { name: string; isSecret: boolean }[] }
+/** What a collection could do with a click on Send. A file from a stranger can name a variable of this workspace, and send its value anywhere. */
+export function reachOf(collection: any, own: Environment[], shared: Environment[]): Reach {
+  const requests = allRequests(collection);
+  const values = [collection, ...allFolders(collection)].flatMap((node) => defaultsOf(node).variables);
+  const sets = (own.length ? own : [{ variables: [] }]).map(({ variables }) => new Map([...values, ...variables].map(({ key, value }) => [key, value])));
+  const addresses = requests.flatMap((request) => {
+    const around = JSON.parse(textAround(collection, request));
+    const auth = around.at(-1)?.type === 'oauth2' ? around.at(-1) : around[3]?.type === 'oauth2' ? around[3] : {};
+    return [request.url, auth.authorizationUrl, auth.accessTokenUrl, auth.refreshTokenUrl].filter(Boolean) as string[];
+  });
+  const servers = new Set(addresses.flatMap((address) => sets.map((known) => {
+    let text = address;
+    // A value can use other variables
+    for (let i = 0; i < 5; i++) text = text.replace(/\{\{([\w.-]+)\}\}/g, (name, key) => known.get(key) || name);
+    return /^(?:\w+:\/\/)?([^/?#]*)/.exec(text)![1].replace(/^.*@/, '');
+  })).filter(Boolean));
+  const missing = new Set(needsOf(collection, requests, { collection, environments: [], inUse: '', saved: {} }).filter(({ found, saver }) => !found && !saver).map(({ name }) => name));
+  const takes = new Map<string, boolean>();
+  for (const { key, isSecret } of shared.flatMap(({ variables }) => variables)) if (missing.has(key) && !own.some(({ variables }) => variables.some((variable) => variable.key === key))) takes.set(key, takes.get(key) || !!isSecret);
+  return { servers: [...servers].sort(), takes: [...takes].map(([name, isSecret]) => ({ name, isSecret })) };
+}
+
 type Variables = Environment['variables'];
 /** A file only names secret variables, so those that are here keep their value */
 const withValuesOf = (next: Variables, old: Variables = []): Variables =>
@@ -67,7 +104,7 @@ const withHeadersOf = (next: Record<string, any> = {}, old: Record<string, any> 
   Object.fromEntries(Object.entries(next).map(([name, value]) => [name, value === '' && isCredentialHeader(name) ? old[name] ?? '' : value]));
 
 const defined = (item: any): any => Object.fromEntries(Object.entries(item).filter(([, value]) => value !== undefined));
-/** `isWhole` when the file has everything there is to a request. Postman's has no checks and saved values, so those stay. */
+/** `isWhole` when the file has everything there is to a request. Otherwise the checks and saved values that are here stay. */
 function withRequest(old: any, next: any, isWhole: boolean): any {
   const { assertions = [], actions, extracts, file } = old;
   // The format has no check on the size
@@ -90,7 +127,7 @@ export function updateFrom(current: any, incoming: Incoming, environments: Envir
 
 /** A file has the checks of a collection or folder in each of its requests. With `keepsChecks` they stay where they are here, if all requests still have them. */
 function attempt(current: any, incoming: Incoming, environments: Environment[], keepsChecks: boolean): Update | null {
-  const isWhole = incoming.kind !== 'Postman collection';
+  const isWhole = !['Postman collection', 'OpenAPI description'].includes(incoming.kind);
   const [added, changed, removed]: string[][] = [[], [], []];
   const contentOf = (request: any) => JSON.stringify([request.name, toRequest(toDraft(request))]);
 

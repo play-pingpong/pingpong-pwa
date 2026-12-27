@@ -8,29 +8,28 @@ export const isCredentialHeader = (name: string): boolean => CREDENTIAL_HEADER.t
 
 /** Text that only names variables, such as "Bearer {{token}}", gives nothing away */
 const isOnlyVariables = (text: unknown): boolean => typeof text === 'string' && /^(\s*(bearer|basic|token)\s+)?(\{\{[\w.-]+\}\}\s*)+$/i.test(text);
-const blank = (value: unknown) => (isOnlyVariables(value) ? value : '');
 
-export function withoutCredentials(value: any, key = ''): any {
-  if (Array.isArray(value)) return value.map((item) => withoutCredentials(item));
+/** Replaces every credential and secret value in something that is stored */
+export function mapCredentials(value: any, replace: (text: unknown) => unknown, key = ''): any {
+  if (Array.isArray(value)) return value.map((item) => mapCredentials(item, replace));
   if (!value || typeof value !== 'object') return value;
   const change = (keep: (name: string, item: any) => any) => Object.fromEntries(Object.entries(value).map(([name, item]) => [name, keep(name, item)]));
-  if (key === 'headers') return change((name, item) => (CREDENTIAL_HEADER.test(name) ? blank(item) : item));
+  const hide = (text: unknown) => (isOnlyVariables(text) ? text : replace(text));
+  if (key === 'headers') return change((name, item) => (CREDENTIAL_HEADER.test(name) ? hide(item) : item));
   // OAuth 2.0 has its client's secret one level deeper
-  if (key === 'auth' || key === 'credentials' || key === 'resourceOwner') return change((name, item) => (CREDENTIAL.test(name) ? blank(item) : item && typeof item === 'object' ? withoutCredentials(item, name) : item));
-  if (value.isSecret || (typeof value.name === 'string' && 'value' in value && CREDENTIAL_HEADER.test(value.name))) return { ...value, value: blank(value.value) };
-  return change((name, item) => withoutCredentials(item, name));
+  if (key === 'auth' || key === 'credentials' || key === 'resourceOwner') return change((name, item) => (CREDENTIAL.test(name) ? hide(item) : item && typeof item === 'object' ? mapCredentials(item, replace, name) : item));
+  if (value.isSecret || (typeof value.name === 'string' && 'value' in value && CREDENTIAL_HEADER.test(value.name))) return { ...value, value: hide(value.value) };
+  return change((name, item) => mapCredentials(item, replace, name));
 }
+export const withoutCredentials = (value: any): any => mapCredentials(value, () => '');
 
-/** What can be saved to a file: everything stored, without credentials. History that is still encrypted is left out. */
-export function toBackup(stored: Record<string, any>): Record<string, any> {
-  const known = Object.fromEntries(Object.entries(stored).filter(([key]) => LISTS.includes(key) || VALUES.test(key)));
-  if (known.history) known.history = known.history.filter((item: any) => !item.encrypted);
-  return withoutCredentials(known);
-}
+/** What can be saved to a file: everything stored, without credentials. The history isn't in it, because nobody can tell which part of a response is a token. */
+export const toBackup = (stored: Record<string, any>): Record<string, any> =>
+  withoutCredentials(Object.fromEntries(Object.entries(stored).filter(([key]) => key !== 'history' && (LISTS.includes(key) || VALUES.test(key)))));
 
 /**
  * Checks a backup before it replaces anything. Leaves out what doesn't belong in one, like the passphrase of older ones.
- * `current` is the history on this device: what is encrypted there is in no backup, so it stays.
+ * Older ones can have a history. `current` is the one on this device: what is encrypted there is in no backup, so it stays.
  */
 export function fromBackup(data: any, current: any[] = []): Record<string, any> {
   const known: Record<string, any> = Object.fromEntries(Object.entries(data && !Array.isArray(data) ? data : {}).filter(([key]) => LISTS.includes(key) || VALUES.test(key)));

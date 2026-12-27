@@ -9,7 +9,9 @@ import { STORE_URL, allowExtension, isAllowedFor, isSafari } from '../utils/brid
 import type { ResponseData } from '../utils/draft';
 import { nearbyOf } from '../utils/nearby';
 import { sendingAround, sendingOf } from '../utils/project';
+import { findValue } from '../utils/variables';
 import { Method, messageOf } from './bits';
+import { UnlockForm } from './PassphraseDialog';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 
@@ -33,6 +35,17 @@ export function Waiting({ tab, url }: { tab: RequestTab; url?: string }) {
   const timeout = sendingOf(tab.draft.settings).timeout ?? sendingAround(placeOf(tab.collectionId).collection, tab.requestId).timeout.value;
   const [origin, host] = /^\w+:\/\/([^/?#]+)/.exec(url ?? '') ?? [];
   const access = useLocalAccess(useExtension()?.isAllowed ? undefined : origin);
+  if (tab.streamed !== undefined) {
+    return (
+      <div className="flex min-h-0 flex-1 flex-col">
+        <div className="flex shrink-0 items-center gap-2 border-b px-4 py-2">
+          <p role="status" className="mr-auto">Events from {host ?? 'the server'}{timeout > 0 && <span className="text-muted-foreground"> for at most {timeout / 1000} seconds</span>}</p>
+          <Button variant="outline" onClick={() => cancel(tab.id)}><Square /> Stop and keep them</Button>
+        </div>
+        <pre className="flex min-h-0 flex-1 flex-col-reverse overflow-auto p-4 font-mono text-[13px] whitespace-pre-wrap"><code>{tab.streamed}</code></pre>
+      </div>
+    );
+  }
   return (
     <>
       <div aria-hidden="true" className="h-0.5 shrink-0 overflow-hidden bg-border"><div className="h-full w-1/3 animate-pulse bg-brand" /></div>
@@ -53,6 +66,7 @@ export default function ResponseProblem({ tab, error }: { tab: RequestTab; error
   const { send } = useApp();
   const extension = useExtension();
   const access = useLocalAccess(extension?.isAllowed ? undefined : error.origin);
+  if (error.isLocked) return <UnlockForm title="This request needs your passphrase" onUnlock={() => void send(tab)}>It has a secret value, a token or a password in it that is encrypted. Nothing was sent. It is sent once you unlock PingPong.</UnlockForm>;
   if (error.variable) return <MissingValue key={error.variable} tab={tab} name={error.variable} />;
   // Then the browser may be the reason, and the extension helps
   const isBlocked = !isAllowedFor(error.origin);
@@ -98,15 +112,16 @@ export default function ResponseProblem({ tab, error }: { tab: RequestTab; error
 
 /** Asks for the value of a variable, or gets it from the request that saves it */
 function MissingValue({ tab, name }: { tab: RequestTab; name: string }) {
-  const { send, sendAfter, saverOf, placeOf, keepInEnvironment, environments } = useApp();
+  const { send, sendAfter, saverOf, placeOf, keepValue, environments } = useApp();
   const [value, setValue] = useState('');
-  const { inUse } = placeOf(tab.collectionId);
-  const isSecret = environments.find((item) => item.name === inUse)?.variables.some((variable) => variable.key === name && variable.isSecret);
+  const { collection, inUse, saved } = placeOf(tab.collectionId);
+  const found = findValue(name, { collection, environments, inUse, saved }, tab.requestId);
+  const place = found?.from ?? inUse;
   const saver = saverOf(tab, name);
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     try {
-      await keepInEnvironment(tab.collectionId, { [name]: value });
+      await keepValue(tab, name, value);
       await send(tab, undefined, { [name]: value });
     } catch (error) {
       toast.error(messageOf(error));
@@ -114,11 +129,11 @@ function MissingValue({ tab, name }: { tab: RequestTab; name: string }) {
   };
   return (
     <Area role="alert" title={<><span className="font-mono text-code-variable">{`{{${name}}}`}</span> has no value</>}>
-      <p className="text-muted-foreground">{inUse} has no value for it{saver ? ', and the request that saves it wasn\'t sent yet' : ''}. Nothing was sent.</p>
+      <p className="text-muted-foreground">{place} has no value for it{saver ? ', and the request that saves it wasn\'t sent yet' : ''}. Nothing was sent.</p>
       <form className="grid w-full gap-1.5" onSubmit={submit}>
-        <label className="text-muted-foreground" htmlFor={`value-of-${name}`}>Value in {inUse}</label>
+        <label className="text-muted-foreground" htmlFor={`value-of-${name}`}>Value in {place}</label>
         <div className="flex flex-wrap gap-2">
-          <Input id={`value-of-${name}`} autoFocus className="w-auto min-w-40 flex-1 font-mono" type={isSecret ? 'password' : 'text'} autoComplete="off" spellCheck={false} value={value} onChange={(event) => setValue(event.target.value)} />
+          <Input id={`value-of-${name}`} autoFocus className="w-auto min-w-40 flex-1 font-mono" type={found?.isSecret ? 'password' : 'text'} autoComplete="off" spellCheck={false} value={value} onChange={(event) => setValue(event.target.value)} />
           <Button type="submit" disabled={!value}><Send /> Save and send</Button>
         </div>
       </form>

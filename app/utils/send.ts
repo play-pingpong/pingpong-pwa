@@ -4,7 +4,8 @@ import { isCredentialHeader } from './backup';
 import { CollectionRunner, NOT_SENT, type RunResult } from './collectionRunner';
 import type { RequestData, ResponseData } from './draft';
 import { addItem, allFolders, allRequests, authSources, changeItems, isFolder } from './project';
-import { isSecretName } from './variables';
+import { findValue, isSecretName } from './variables';
+import { LOCKED, isLockedIn } from './vault';
 
 interface SendOptions {
   /** Where the request is saved. It can use the collection's variables, and its folders' headers and authorization. */
@@ -20,6 +21,7 @@ interface SendOptions {
   /** Whose chosen files to send */
   filesOf?: string;
   signal?: AbortSignal;
+  onStream?: (text: string) => void;
 }
 
 /** A copy of the collection with only this request in it, as it is now */
@@ -122,8 +124,27 @@ export async function sendRequest(data: RequestData, { collection, requestId, ..
     // Something every request here depends on is wrong, such as the environment
     result = { requestId: request.id, requestName: '', method: data.method as SavedRequest['method'], passed: false, status: 0, statusText: NOT_SENT, error: (error as Error).message, headers: {}, body: '', size: 0, time: 0, assertions: [], url: data.url };
   }
-  if (settings.signal?.aborted) return null;
+  // A stream of events that was stopped has a response
+  if (settings.signal?.aborted && !result.status) return null;
   return { response: toResponse(result), saved: result.extractedVariables ?? {}, forEnvironment: result.forEnvironment ?? [] };
+}
+
+/** The variable that an address starts with */
+const firstName = (url: string): string | undefined => /^\s*\{\{([\w.-]+)\}\}/.exec(url)?.[1];
+/** Whether an address is one of a WebSocket. `valueOf` gives the value of a variable. */
+export const isSocket = (url: string, valueOf: (name: string) => unknown): boolean => /^\s*wss?:\/\//i.test(firstName(url) ? String(valueOf(firstName(url)!) ?? '') : url);
+
+/** The address of a WebSocket with its variables and an API key filled in. Everything else about it is the same as for a request. */
+export async function socketAddress(data: RequestData, { collection, requestId, saved, ...settings }: SendOptions): Promise<string> {
+  const toHttp = (value: unknown) => String(value).trim().replace(/^ws/i, 'http');
+  const { copy, request } = copyFor({ ...data, method: 'GET', url: toHttp(data.url), body: '', multipart: undefined, graphql: undefined }, { collection, requestId });
+  const name = firstName(data.url);
+  const { environments, activeEnvironment: inUse } = settings;
+  const value = name && (saved?.[name] ?? findValue(name, { collection, environments, inUse: collection?.environment || inUse, saved: {} }, requestId)?.value);
+  const { outgoing, error } = await new CollectionRunner(copy, { ...settings, saved: { ...saved, ...(name && value ? { [name]: toHttp(value) } : {}) } }).prepare(request);
+  if (!outgoing) throw new Error(error);
+  if (isLockedIn(outgoing.url)) throw new Error(LOCKED);
+  return outgoing.url.replace(/^http/, 'ws');
 }
 
 /** What a run gives, as a response to show. A file is only shown as text if the server says it is text. */
@@ -140,6 +161,7 @@ export function toResponse({ status, statusText, headers, body, base64, size, ti
 
 export function explain(notSent: boolean, message: string, url: string): NonNullable<ResponseData['error']> {
   if (notSent) return { title: 'Not sent', message, variable: /^(?:Unknown variable|Secret) \{\{([\w.-]+)\}\}/.exec(message)?.[1] };
+  if (message === LOCKED) return { title: 'Locked', message, isLocked: true };
   if (/^Request timeout/.test(message)) return { title: 'No response in time', message: `${message.replace('Request timeout: n', 'N')}. You can raise the timeout in the request's settings.` };
   // Browsers give no reason for a failed request, so this can't either
   if (/failed to fetch|networkerror|load failed/i.test(message)) {

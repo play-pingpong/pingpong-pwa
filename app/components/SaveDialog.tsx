@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { Check, ChevronRight, Folder, FolderOpen, Plus } from 'lucide-react';
-import { v4 as uuidv4 } from 'uuid';
 import { cn } from 'cn';
 import { useApp } from '../contexts/AppContext';
 import { tabName, type RequestTab } from '../hooks/useTabs';
@@ -38,7 +37,7 @@ export default function SaveDialog({ tab, isOpen, onClose, onSave }: { tab: Requ
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!isReady) return;
-    const id = uuidv4();
+    const id = crypto.randomUUID();
     if (adding === 'collection') await updateCollections((own) => [...own, { id, name: newName.trim(), requests: [], folders: [], createdAt: Date.now(), updatedAt: Date.now() }]);
     else if (adding) await updateCollections((own) => own.map((item) => (item.id === collection!.id ? { ...addItem(item, place, { id, type: 'folder', name: newName.trim(), requests: [], folders: [] }), updatedAt: Date.now() } : item)));
     await onSave({ collectionId: adding === 'collection' ? id : collection!.id, parentId: adding ? id : place, name: name.trim() });

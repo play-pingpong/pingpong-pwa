@@ -377,10 +377,10 @@ test('a backup holds no secrets, and only known data is restored', () => {
   assert.deepEqual(first.headers, { Authorization: '', 'X-Api-Key': '{{token}}', Accept: 'text/plain' });
   assert.deepEqual(folder.requests[0], { id: '2', headers: { authorization: 'Bearer {{token}}' }, auth: { type: 'basic', username: 'me', password: '' }, disabledHeaders: [{ name: 'Cookie', value: '' }] });
   assert.equal(saved.environments[0].variables[1].value, 'https://a.test');
-  assert.deepEqual(saved.history[0].response, { body: 'ok', headers: { 'set-cookie': '', etag: '1' } });
+  assert.equal(saved.history, undefined, 'a token can be anywhere in a response');
 
   assert.deepEqual(backup.fromBackup({ ...saved, passphraseHash: 'x', other: 1 }), { variablesConverted: false, ...saved });
-  // What is encrypted here is in no backup, so an import can't take it away
+  // Older backups have a history. What is encrypted here is in no backup, so an import can't take it away
   const here = [{ id: 'mine', encrypted: true, timestamp: '2026-02' }, { id: 'readable', timestamp: '2026-01' }];
   assert.deepEqual(backup.fromBackup({ history: [{ id: 'new', request: {}, timestamp: '2026-03' }, { id: 'old', request: {}, timestamp: '2026-01' }] }, here).history.map(({ id }) => id), ['new', 'mine', 'old']);
   assert.equal(backup.fromBackup({ collections: [] }, here).history, undefined);
@@ -496,7 +496,7 @@ test('a Postman collection keeps its auth, forms, variables and what is switched
       { name: 'Short', request: 'https://a.test/short' },
     ],
   }));
-  assert.deepEqual(leftOut, ['The variable "not valid", because of its name', 'User: its scripts', 'Graph: its authorization, of the type digest', 'Upload: the value of {{$guid}}, which only Postman fills in'].sort((a, b) => leftOut.indexOf(a) - leftOut.indexOf(b)));
+  assert.deepEqual(leftOut, ['The variable "not valid", because of its name', 'User: its test script', 'Graph: its authorization, of the type digest', 'Upload: the value of {{$guid}}, which only Postman fills in'].sort((a, b) => leftOut.indexOf(a) - leftOut.indexOf(b)));
   assert.equal(collection.description, 'About it');
   assert.deepEqual(collection.variables, [{ key: 'host', value: base, enabled: true }, { key: 'token', value: 't-1', enabled: true, isSecret: true }, { key: 'off', value: '1', enabled: false }]);
   const at = (name) => findRequest(collection, name);

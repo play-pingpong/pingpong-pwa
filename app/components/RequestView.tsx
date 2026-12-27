@@ -1,9 +1,13 @@
 import React, { useRef } from 'react';
+import { useApp } from '../contexts/AppContext';
 import { usePreview } from '../hooks/usePreview';
 import { useStored } from '../hooks/useStored';
 import type { RequestTab } from '../hooks/useTabs';
+import { isSocket } from '../utils/send';
+import { findValue } from '../utils/variables';
 import { RequestSections, UrlBar } from './RequestEditor';
 import ResponseView from './ResponseView';
+import SocketView from './SocketView';
 
 const between = (value: number) => Math.min(75, Math.max(25, value));
 
@@ -15,19 +19,23 @@ export default function RequestView({ tab, isNarrow }: { tab: RequestTab; isNarr
   const areaRef = useRef<HTMLDivElement>(null);
   const value = dragged ?? share.value;
   const preview = usePreview(tab);
+  const { placeOf, environments } = useApp();
+  const { collection, inUse, saved } = placeOf(tab.collectionId);
+  const isWebSocket = isSocket(tab.draft.url, (name) => findValue(name, { collection, environments, inUse, saved }, tab.requestId)?.value);
+  const answer = (narrow?: boolean) => (isWebSocket ? <SocketView key={tab.id} tab={tab} /> : <ResponseView tab={tab} preview={preview} isNarrow={narrow} />);
 
   if (isNarrow) {
     return (
       <div className="flex h-full flex-col">
-        <div className="p-3"><UrlBar tab={tab} isNarrow /></div>
+        <div className="p-3"><UrlBar tab={tab} isNarrow isWebSocket={isWebSocket} /></div>
         <RequestSections tab={tab} preview={preview} isNarrow />
-        <div className="min-h-64 flex-1"><ResponseView tab={tab} preview={preview} isNarrow /></div>
+        <div className="min-h-64 flex-1">{answer(true)}</div>
       </div>
     );
   }
   return (
     <div className="flex h-full flex-col">
-      <div className="border-b p-3"><UrlBar tab={tab} /></div>
+      <div className="border-b p-3"><UrlBar tab={tab} isWebSocket={isWebSocket} /></div>
       <div className="@container min-h-0 flex-1">
         <div ref={areaRef} className="grid h-full grid-rows-[1fr_auto_1fr] @2xl:grid-cols-[calc(var(--share)*1%)_auto_minmax(0,1fr)] @2xl:grid-rows-1" style={{ '--share': value } as React.CSSProperties}>
           <div className="min-h-0 min-w-0"><RequestSections tab={tab} preview={preview} /></div>
@@ -46,7 +54,7 @@ export default function RequestView({ tab, isNarrow }: { tab: RequestTab; isNarr
               if (step) void share.update((current) => between(current + step));
             }}
           />
-          <div className="min-h-0 min-w-0"><ResponseView tab={tab} preview={preview} /></div>
+          <div className="min-h-0 min-w-0">{answer()}</div>
         </div>
       </div>
     </div>

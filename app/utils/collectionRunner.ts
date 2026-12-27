@@ -51,6 +51,32 @@ export interface RunSettings {
   getToken?: SuiteOptions['getToken'];
   /** Stops waiting for the response */
   signal?: AbortSignal;
+  /** Hears what came so far of a stream of events. With it, such a stream ends well when it is stopped or the time is over. */
+  onStream?: (text: string) => void;
+}
+
+/** A stream of events can go on forever, so what came until it was stopped is its body */
+async function readStream(response: Response, onStream: (text: string) => void, signal: AbortSignal): Promise<Uint8Array> {
+  const chunks: Uint8Array[] = [];
+  const decoder = new TextDecoder();
+  let text = '';
+  let shownAt = 0;
+  const reader = response.body!.getReader();
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+      // The last part is enough to follow it
+      text = (text + decoder.decode(value, { stream: true })).slice(-20_000);
+      if (Date.now() - shownAt < 100) continue;
+      shownAt = Date.now();
+      onStream(text);
+    }
+  } catch (error) {
+    if (!signal.aborted) throw error;
+  }
+  return new Uint8Array(await new Blob(chunks as BlobPart[]).arrayBuffer());
 }
 
 /** Status text of a request that has a mistake in it, or uses something unsupported */
@@ -68,9 +94,11 @@ export class CollectionRunner {
   private cookieJar: CookieJar;
   private suite?: ProjectSuite;
   private signal?: AbortSignal;
+  private onStream?: RunSettings['onStream'];
 
-  constructor(private collection: Collection, { environments, activeEnvironment, suite, anyStatus = suite !== undefined, cookieJar, saved, filesOf, signal, ...settings }: RunSettings = {}) {
+  constructor(private collection: Collection, { environments, activeEnvironment, suite, anyStatus = suite !== undefined, cookieJar, saved, filesOf, signal, onStream, ...settings }: RunSettings = {}) {
     this.signal = signal;
+    this.onStream = onStream;
     const inUse = collection.environment || activeEnvironment;
     const { files, paths, environment, secrets, folderSecrets } = collectionToFiles(collection, environments, inUse, false);
     this.project = readProject(files);
@@ -214,7 +242,8 @@ export class CollectionRunner {
         redirect: followRedirects ? 'follow' : 'manual',
         signal: controller.signal,
       });
-      bytes = new Uint8Array(await response.arrayBuffer());
+      const isStream = this.onStream && response.body && /^text\/event-stream/i.test(response.headers.get('content-type') ?? '');
+      bytes = isStream ? await readStream(response, this.onStream!, controller.signal) : new Uint8Array(await response.arrayBuffer());
     } catch (error) {
       throw isLate ? new Error(`Request timeout: no response within ${timeout} ms`) : error;
     } finally {

@@ -4,6 +4,21 @@ What is new in the web app and the browser extension. [`core`](packages/core/CHA
 
 ## [Unreleased]
 
+### Security
+- A stranger's collection could run code in a copy of the app that you host yourself, with a sign-in address that starts with `javascript:`. Only `http` and `https` addresses are opened now
+- With a passphrase, secret values, sign-in tokens, and passwords and keys typed in requests are encrypted too, not only the history and open tabs. A request that needs one asks for the passphrase first
+- Each passphrase has a salt of its own, and guessing one takes six times as long. What is encrypted already is encrypted again when you unlock it
+- Backups no longer have the history, because responses often hold tokens
+- An import shows which servers its requests go to, and which values of your workspace they would get
+- Checks under a wrong name, such as `asserts`, are reported. They used to be left out, and the request passed
+
+### Added
+- **OpenAPI Import**: a description in JSON or YAML becomes a collection, with example bodies, authorization and a check for the status
+- **Postman Import** turns test scripts into checks and saved values, where they mean the same here. No script is ever run
+- **Project Folders**: open a project from its folder, save it there and take over what changed in it, without a zip. In Chrome, Edge and other browsers built on Chromium
+- **Streams of Events** (`text/event-stream`) are shown while they come, and what came is kept when you stop them. Through the extension they are shown when you stop them
+- **WebSockets**: enter an address that starts with `ws://` or `wss://` to connect and exchange messages
+
 ### Changed
 - **New Design**: Every screen is rebuilt, with a light and a dark theme that follow your system
 - **Web App and Small Extension**: The app is now a web page, [www.playpingpong.app/table](https://www.playpingpong.app/table/). A small extension for Chrome, Firefox and Safari sends its requests to servers that block web pages

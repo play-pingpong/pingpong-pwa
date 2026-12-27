@@ -10,7 +10,7 @@ import type { Auth } from '../utils/draft';
 import { TOKENS, forgetToken, getToken, isExpired, tokenKey, type Token } from '../utils/oauth';
 import { authSources } from '../utils/project';
 import type { Preview } from '../utils/send';
-import { openSignInWindow, redirectUrl } from '../utils/signIn';
+import { closeSignInWindow, openSignInWindow, redirectUrl } from '../utils/signIn';
 import { namesIn, originOf } from '../utils/variables';
 import { Method, formatClock, messageOf } from './bits';
 import Choice from './Choice';
@@ -168,6 +168,7 @@ function OAuth({ auth, preview, onChange }: { auth: Auth; preview: Preview; onCh
     } catch (error) {
       setProblem(messageOf(error));
     } finally {
+      closeSignInWindow();
       setIsBusy(false);
     }
   };

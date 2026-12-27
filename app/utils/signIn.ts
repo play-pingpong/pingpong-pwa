@@ -10,6 +10,12 @@ export function openSignInWindow(): void {
   opened = window.open('about:blank', '', 'popup,width=520,height=720');
 }
 
+/** Closes the window when the sign-in ended before it was used */
+export function closeSignInWindow(): void {
+  opened?.close();
+  opened = null;
+}
+
 export async function signInAt(url: string, state: string): Promise<string> {
   const page = opened ?? window.open('about:blank', '', 'popup,width=520,height=720');
   opened = null;

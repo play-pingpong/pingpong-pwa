@@ -159,7 +159,7 @@ export default function TabBar() {
                   onKeyDown={(event) => onKeyDown(event, index)}
                   className={cn('flex h-full min-w-0 flex-1 items-center gap-2 rounded-sm pl-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset', !isActive && 'text-muted-foreground')}
                 >
-                  {tab.kind === 'request' ? <Method method={tab.draft.method} /> : Icon && <Icon className="size-4 shrink-0" />}
+                  {tab.kind === 'request' ? <Method method={/^\s*wss?:/i.test(tab.draft.url) ? 'WS' : tab.draft.method} /> : Icon && <Icon className="size-4 shrink-0" />}
                   <span className="truncate">{title}</span>
                 </button>
                 <button

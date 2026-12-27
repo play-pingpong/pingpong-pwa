@@ -12,29 +12,57 @@ import { Input } from './ui/input';
 export type PassphraseTask = 'unlock' | 'set' | 'change' | 'remove';
 
 const TEXT: Record<PassphraseTask, { title: string; description: string; action: string }> = {
-  unlock: { title: 'Unlock history', description: 'Your history is encrypted. Enter your passphrase to read it and to add new requests.', action: 'Unlock' },
-  set: { title: 'Encrypt your history', description: 'Requests, responses and open tabs are encrypted on this device.', action: 'Encrypt history' },
-  change: { title: 'Change passphrase', description: 'Your history and open tabs are encrypted again with the new passphrase.', action: 'Change passphrase' },
-  remove: { title: 'Stop encrypting history', description: 'Your history is decrypted and stays readable on this device without a passphrase.', action: 'Stop encrypting' },
+  unlock: { title: 'Unlock PingPong', description: 'Your history, secret values and tokens are encrypted. Enter your passphrase to use them.', action: 'Unlock' },
+  set: { title: 'Encrypt with a passphrase', description: 'The history, open tabs, secret values, tokens and passwords are encrypted on this device.', action: 'Encrypt' },
+  change: { title: 'Change passphrase', description: 'Everything that is encrypted is encrypted again with the new passphrase.', action: 'Change passphrase' },
+  remove: { title: 'Stop encrypting', description: 'Your history, secret values and tokens are decrypted and stay readable on this device without a passphrase.', action: 'Stop encrypting' },
 };
 
-/** Opens the history with its passphrase. Gives what went wrong, or nothing. */
+/** Opens the history and the secret values with the passphrase. Gives what went wrong, or nothing. */
 export function useUnlock(): (passphrase: string) => Promise<string | undefined> {
   const { reencryptHistory } = useApp();
   const { validatePassphrase, unlock } = usePassphrase();
   return async (passphrase) => {
     try {
       if (!(await validatePassphrase(passphrase))) return 'That isn\'t your passphrase.';
-      await unlock(passphrase);
+      const isOlder = await unlock(passphrase);
       // Encrypts what was added without the passphrase, such as from a backup or by a page that was sending meanwhile
-      await reencryptHistory(null, passphrase);
+      await reencryptHistory(isOlder ? passphrase : null, passphrase);
     } catch (error) {
       return messageOf(error);
     }
   };
 }
 
-/** Everything that needs the passphrase of the history */
+/** Asks for the passphrase in the place of what it would show */
+export function UnlockForm({ title, children, onUnlock }: { title: string; children: React.ReactNode; onUnlock?: () => void }) {
+  const unlock = useUnlock();
+  const [passphrase, setPassphrase] = useState('');
+  const [problem, setProblem] = useState('');
+  const [isBusy, setIsBusy] = useState(false);
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setIsBusy(true);
+    const wrong = await unlock(passphrase);
+    setProblem(wrong ?? '');
+    setIsBusy(false);
+    if (!wrong) onUnlock?.();
+  };
+  return (
+    <form className="m-auto grid w-full max-w-80 gap-4 p-6" onSubmit={submit}>
+      <Lock className="size-6 text-brand" />
+      <div className="grid gap-1">
+        <h2 className="text-base font-semibold">{title}</h2>
+        <p className="text-muted-foreground">{children}</p>
+      </div>
+      <label className="grid gap-1.5"><span className="text-muted-foreground">Passphrase</span><Input type="password" autoComplete="current-password" aria-invalid={!!problem} value={passphrase} onChange={(event) => { setPassphrase(event.target.value); setProblem(''); }} /></label>
+      {problem && <p role="alert" className="text-destructive">{problem}</p>}
+      <Button type="submit" disabled={!passphrase || isBusy}>Unlock</Button>
+    </form>
+  );
+}
+
+/** Everything that needs the passphrase */
 export default function PassphraseDialog({ task, onClose }: { task: PassphraseTask | null; onClose: () => void }) {
   const { reencryptHistory, reencryptTabs } = useApp();
   const { setPassphrase, clearPassphrase, validatePassphrase } = usePassphrase();
@@ -72,7 +100,7 @@ export default function PassphraseDialog({ task, onClose }: { task: PassphraseTa
       else await setPassphrase(next);
       // Encrypts what another page added meanwhile
       if (asksNew) await reencryptHistory(null, next);
-      toast.success({ set: 'History encrypted', change: 'Passphrase changed', remove: 'History decrypted' }[shown]);
+      toast.success({ set: 'Encrypted', change: 'Passphrase changed', remove: 'No longer encrypted' }[shown]);
       onClose();
     } catch (error) {
       setProblem(messageOf(error));
@@ -95,7 +123,7 @@ export default function PassphraseDialog({ task, onClose }: { task: PassphraseTa
           {asksCurrent && field(shown === 'change' ? 'Current passphrase' : 'Passphrase', current, setCurrent, true, false)}
           {asksNew && field(shown === 'change' ? 'New passphrase' : 'Passphrase', next, setNext, !asksCurrent, true)}
           {asksNew && field('Same passphrase again', again, setAgain, false, true)}
-          {asksNew && <p className="flex gap-2.5 rounded-md bg-warning-muted px-3 py-2.5 text-warning"><TriangleAlert className="mt-0.5 size-4 shrink-0" /> Nobody can recover a forgotten passphrase. You would lose the history, but not your collections.</p>}
+          {asksNew && <p className="flex gap-2.5 rounded-md bg-warning-muted px-3 py-2.5 text-warning"><TriangleAlert className="mt-0.5 size-4 shrink-0" /> Nobody can recover a forgotten passphrase. You would lose the history, secret values, tokens and passwords, but not your requests.</p>}
           {problem && <p role="alert" className="text-destructive">{problem}</p>}
           <DialogFooter>
             <Button type="button" variant="outline" disabled={isBusy} onClick={onClose}>{shown === 'unlock' ? 'Not now' : 'Cancel'}</Button>

@@ -1,103 +1,48 @@
 /**
- * Encryption utilities for securing sensitive data in history
- * Uses AES-256-GCM encryption with a key derived from user passphrase
+ * Encrypts text with AES-256-GCM and a key made from the person's passphrase. The text says which salt it was made with,
+ * so the passphrase is enough to read it.
  */
 
 import { fromBase64, toBase64 } from './bytes';
 
-// Deriving a key is slow on purpose, so the last one is kept while a whole history is read
-let lastKey: { passphrase: string; key: Promise<CryptoKey> } | undefined;
-function getEncryptionKeyFromPassphrase(passphrase: string): Promise<CryptoKey> {
-  if (lastKey?.passphrase !== passphrase) lastKey = { passphrase, key: deriveKey(passphrase) };
-  return lastKey.key;
-}
+const VERSION = 'v3';
+// Makes each guess slow. As OWASP advises for PBKDF2 with SHA-256.
+const ROUNDS = 600_000;
+/** Before version 3, everyone had the same salt and fewer rounds */
+const OLDER = { salt: new TextEncoder().encode('PingPong-History-Salt-v2'), rounds: 100_000 };
 
-async function deriveKey(passphrase: string): Promise<CryptoKey> {
-  const enc = new TextEncoder();
-  const passphraseData = enc.encode(passphrase);
-  
-  // Import passphrase as raw key material
-  const baseKey = await crypto.subtle.importKey(
-    'raw',
-    passphraseData,
-    'PBKDF2',
-    false,
-    ['deriveBits', 'deriveKey']
-  );
-  
-  // Derive a strong AES-GCM key using PBKDF2
-  const key = await crypto.subtle.deriveKey(
-    {
-      name: 'PBKDF2',
-      salt: enc.encode('PingPong-History-Salt-v2'), // Static salt for consistency
-      iterations: 100000,
-      hash: 'SHA-256'
-    },
-    baseKey,
-    { name: 'AES-GCM', length: 256 },
-    false,
-    ['encrypt', 'decrypt']
-  );
-  
-  return key;
-}
+/** The salt of the passphrase in use. Everything shares it, because making a key takes a moment. */
+let salt: Uint8Array<ArrayBuffer> | undefined;
+const keys = new Map<string, Promise<CryptoKey>>();
 
-/**
- * Encrypt data using AES-256-GCM with user passphrase
- */
-export async function encryptData(data: string, passphrase: string): Promise<string> {
-  try {
-    const key = await getEncryptionKeyFromPassphrase(passphrase);
-    const enc = new TextEncoder();
-    const dataBuffer = enc.encode(data);
-    
-    // Generate random IV for this encryption
-    const iv = crypto.getRandomValues(new Uint8Array(12));
-    
-    // Encrypt the data
-    const encryptedBuffer = await crypto.subtle.encrypt(
-      { name: 'AES-GCM', iv },
-      key,
-      dataBuffer
-    );
-    
-    // Combine IV and encrypted data
-    const combined = new Uint8Array(iv.length + encryptedBuffer.byteLength);
-    combined.set(iv, 0);
-    combined.set(new Uint8Array(encryptedBuffer), iv.length);
-    
-    return toBase64(combined);
-  } catch (error) {
-    console.error('Encryption failed:', error);
-    throw new Error('Failed to encrypt data');
+function keyFrom(passphrase: string, salt: Uint8Array<ArrayBuffer>, iterations: number): Promise<CryptoKey> {
+  const name = `${iterations} ${toBase64(salt)} ${passphrase}`;
+  if (!keys.has(name)) {
+    keys.set(name, crypto.subtle.importKey('raw', new TextEncoder().encode(passphrase), 'PBKDF2', false, ['deriveKey']).then((base) =>
+      crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'])));
   }
+  return keys.get(name)!;
 }
 
-/**
- * Decrypt data using AES-256-GCM with user passphrase
- */
-export async function decryptData(encryptedData: string, passphrase: string): Promise<string> {
+export async function encryptData(data: string, passphrase: string): Promise<string> {
+  salt ??= crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const encrypted = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await keyFrom(passphrase, salt, ROUNDS), new TextEncoder().encode(data)));
+  const combined = new Uint8Array(iv.length + encrypted.length);
+  combined.set(iv);
+  combined.set(encrypted, iv.length);
+  return [VERSION, toBase64(salt), toBase64(combined)].join('.');
+}
+
+const saltOf = (text: string) => (text.startsWith(`${VERSION}.`) ? fromBase64(text.split('.')[1]) : undefined);
+
+export async function decryptData(text: string, passphrase: string): Promise<string> {
+  const own = saltOf(text);
+  const key = await (own ? keyFrom(passphrase, own, ROUNDS) : keyFrom(passphrase, OLDER.salt, OLDER.rounds));
+  const combined = fromBase64(text.split('.').pop()!);
   try {
-    const key = await getEncryptionKeyFromPassphrase(passphrase);
-    
-    const combined = fromBase64(encryptedData);
-    
-    // Extract IV and encrypted data
-    const iv = combined.slice(0, 12);
-    const data = combined.slice(12);
-    
-    // Decrypt
-    const decryptedBuffer = await crypto.subtle.decrypt(
-      { name: 'AES-GCM', iv },
-      key,
-      data
-    );
-    
-    // Convert back to string
-    const dec = new TextDecoder();
-    return dec.decode(decryptedBuffer);
-  } catch (error) {
-    console.error('Decryption failed:', error);
+    return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: combined.slice(0, 12) }, key, combined.slice(12)));
+  } catch {
     throw new Error('Failed to decrypt data');
   }
 }
@@ -107,11 +52,16 @@ const CHECK = 'PingPong';
 /** What is stored to recognize a passphrase: text that only it can decrypt, so guessing is as slow as for the history itself */
 export const passphraseCheck = (passphrase: string): Promise<string> => encryptData(CHECK, passphrase);
 
-/** Older versions stored a plain SHA-256 of the passphrase, which is quick to guess */
-export const isOlderCheck = (check: string): boolean => /^[0-9a-f]{64}$/.test(check);
+/** One of an older version, which was quicker to guess. It is replaced when the passphrase is entered. */
+export const isOlderCheck = (check: string): boolean => !saltOf(check);
 
 export async function verifyPassphrase(passphrase: string, check: string): Promise<boolean> {
-  if (!isOlderCheck(check)) return decryptData(check, passphrase).then((text) => text === CHECK, () => false);
-  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(passphrase)));
-  return Array.from(hash, (byte) => byte.toString(16).padStart(2, '0')).join('') === check;
+  // The first ones were a plain SHA-256 of the passphrase
+  if (/^[0-9a-f]{64}$/.test(check)) {
+    const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(passphrase)));
+    return Array.from(hash, (byte) => byte.toString(16).padStart(2, '0')).join('') === check;
+  }
+  const isRight = await decryptData(check, passphrase).then((text) => text === CHECK, () => false);
+  if (isRight) salt = saltOf(check);
+  return isRight;
 }

@@ -1,4 +1,5 @@
 import { fromBase64, toBase64 } from './bytes';
+import { LOCKED, isLockedIn } from './vault';
 
 // The web app's connection to the PingPong extension. The other side is in bridge/, at the top of the repository.
 
@@ -77,6 +78,8 @@ export async function allowExtension(url?: string): Promise<boolean> {
 
 /** Like `fetch`, but through the extension when it may send requests. A page can't read the answers of every server. */
 export async function fetchAnywhere(url: string, init: { method?: string; headers?: Record<string, string>; body?: string | FormData; redirect?: RequestRedirect; signal?: AbortSignal } = {}): Promise<Response> {
+  // Every request goes through here, also the ones for a token
+  if (isLockedIn(url, init.headers, init.body)) throw new Error(LOCKED);
   // In Safari only the extension knows which servers it may reach
   if (!extension || (!extension.isAllowed && !isSafari)) return fetch(url, init);
   const { signal, body, headers = {}, method, redirect } = init;
@@ -88,10 +91,16 @@ export async function fetchAnywhere(url: string, init: { method?: string; header
 
   signal?.throwIfAborted();
 
-  const stop = () => void ask({ type: 'stop', request: message.request }).catch(() => {});
+  // The extension answers a request that is stopped too: with what came so far when it is a stream of events, and otherwise with an error
+  const late = new AbortController();
+  const stop = () => {
+    void ask({ type: 'stop', request: message.request }).catch(() => {});
+    setTimeout(() => late.abort(), 1000);
+  };
   signal?.addEventListener('abort', stop);
   try {
-    const answer = await ask<{ isAllowed: boolean; kind: ResponseType; status: number; headers: [string, string][]; body: string }>(message, { signal });
+    const answer = await ask<{ isAllowed: boolean; kind: ResponseType; status: number; headers: [string, string][]; body: string }>(message, { signal: late.signal })
+      .catch((error) => { throw signal?.aborted ? signal.reason : error; });
     if (!answer.isAllowed) {
       // It isn't yet, or it was taken back in the browser's settings. Nothing was sent.
       reached.delete(serverOf(url));

@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Download, Pause, Play, RotateCw, Square } from 'lucide-react';
 import toast from 'react-hot-toast';
 import type { Collection } from '@pingpong-js/core';
-import { v4 as uuidv4 } from 'uuid';
 import { cn } from 'cn';
 import { useApp } from '../contexts/AppContext';
 import { useStored } from '../hooks/useStored';
@@ -180,7 +179,7 @@ function Runner({ tab, collection, isNarrow }: { tab: Extract<ScreenTab, { kind:
     runners.current.clear();
     const rounds = file ? file.rows.map((row) => Object.entries(row).slice(0, 2).map(([name, value]) => `${name} ${typeof value === 'string' ? value : JSON.stringify(value)}`).join(', ').slice(0, 60)) : setup.repeat > 1 ? Array.from({ length: setup.repeat }, () => '') : undefined;
     const items = (rounds ?? ['']).flatMap((_, round) => chosen.map((request): RunItem => ({ request, round, state: 'waiting' })));
-    await play({ id: uuidv4(), at: Date.now(), environment, suite, status: 'running', time: 0, ...(rounds && { rounds }), items }, items.map((_, index) => index));
+    await play({ id: crypto.randomUUID(), at: Date.now(), environment, suite, status: 'running', time: 0, ...(rounds && { rounds }), items }, items.map((_, index) => index));
   };
   /** Sends some of the requests of this run again. They still have the values that earlier ones saved, unless PingPong was closed since. */
   const again = async (positions: number[]) => {

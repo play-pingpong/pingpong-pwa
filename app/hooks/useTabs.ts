@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import type { Collection, CookieJar } from '@pingpong-js/core';
-import { v4 as uuidv4 } from 'uuid';
 import type { Environment } from './useEnvironments';
 import type { HistoryItem } from './useHistory';
 import { useKeptTabs } from './useKeptTabs';
 import { moveFiles } from '../utils/files';
 import { Draft, ResponseData, isSameDraft, newDraft, shortUrl, toDraft, toRequest } from '../utils/draft';
-import { addItem, allFolders, allRequests, changeItems, withFileParts } from '../utils/project';
+import { addItem, allFolders, allRequests, changeItems, defaultsOf, parentsOf, withFileParts } from '../utils/project';
 import type { Run } from '../utils/runs';
 import { describeSent, sendRequest } from '../utils/send';
+import { forgetSocket } from '../utils/sockets';
 import { withValues, type SavedValue } from '../utils/variables';
 import type { Workspace } from '../utils/workspace';
 
@@ -26,6 +26,8 @@ export interface RequestTab {
   isSending: boolean;
   /** When it was sent, in milliseconds since 1970 */
   sentAt?: number;
+  /** What came so far of a stream of events */
+  streamed?: string;
   /** The part of the request that is shown. Null shows none. */
   section?: string | null;
   /** Shows the response as it was received, instead of formatted */
@@ -74,7 +76,7 @@ export function useTabs(workspace: string, deps: Deps) {
   const latest = useRef(deps);
   latest.current = deps;
 
-  const blank = (): RequestTab => ({ id: uuidv4(), kind: 'request', draft: newDraft(latest.current.requestDefaults), response: null, isSending: false });
+  const blank = (): RequestTab => ({ id: crypto.randomUUID(), kind: 'request', draft: newDraft(latest.current.requestDefaults), response: null, isSending: false });
   const [first] = useState(blank);
   const [open, setOpen] = useState<Record<string, Open>>({});
   const { tabs, activeId } = open[workspace] ?? { tabs: [first], activeId: first.id };
@@ -89,7 +91,7 @@ export function useTabs(workspace: string, deps: Deps) {
   const reencryptTabs = useKeptTabs<Record<string, Open>>(
     Object.fromEntries(all.flatMap(([id, current]) => {
       const kept = current.tabs.flatMap((tab): Tab[] =>
-        tab.kind === 'request' ? (isBlank(tab) ? [] : [{ ...tab, response: null, isSending: false }]) : tab.kind === 'runner' && tab.run ? [{ ...tab, show: undefined }] : []);
+        tab.kind === 'request' ? (isBlank(tab) ? [] : [{ ...tab, response: null, isSending: false, streamed: undefined }]) : tab.kind === 'runner' && tab.run ? [{ ...tab, show: undefined }] : []);
       return kept.length ? [[id, { ...current, tabs: kept }]] : [];
     })),
     (left) => {
@@ -147,12 +149,13 @@ export function useTabs(workspace: string, deps: Deps) {
     const placeIn = ({ collectionId, folderId }: any) => JSON.stringify([collectionId, folderId]);
     const existing = tabs.find((tab) => tab.kind === screen.kind && placeIn(tab) === placeIn(screen));
     if (existing) return change((current) => ({ tabs: current.tabs.map((tab) => (tab.id === existing.id ? { ...tab, ...screen } as Tab : tab)), activeId: existing.id }));
-    const tab = { ...screen, id: uuidv4() } as Tab;
+    const tab = { ...screen, id: crypto.randomUUID() } as Tab;
     change((current) => ({ tabs: [...current.tabs, tab], activeId: tab.id }));
   };
 
   const closeTabs = (ids: string[]) => {
     ids.forEach(cancel);
+    ids.forEach(forgetSocket);
     change((current) => {
       const left = current.tabs.filter(({ id }) => !ids.includes(id));
       const remaining = left.length ? left : [blank()];
@@ -189,12 +192,23 @@ export function useTabs(workspace: string, deps: Deps) {
     if (Object.keys(values).length) await updateEnvironment(inUse, (current) => withValues(current, values, isSecret));
   };
 
+  /** Keeps a value that was typed for a variable without one. A collection or folder that has the variable itself comes before the environment of the workspace. */
+  const keepValue = async ({ collectionId, requestId }: { collectionId?: string; requestId?: string }, name: string, value: string, isSecret?: boolean) => {
+    const { collection, inUse } = placeOf(collectionId);
+    const environment = latest.current.environments.find((item) => item.name === inUse);
+    const isIn = (list: { key: string }[] = []) => list.some(({ key }) => key === name);
+    const [owner] = collection && !(environment?.project === collection.id && isIn(environment.variables)) ? parentsOf(collection, requestId).filter((node) => isIn(defaultsOf(node).variables)) : [];
+    if (!owner) return keepInEnvironment(collectionId, { [name]: value }, { isSecret });
+    const withValue = (node: any) => (node.id !== owner.id ? node : { ...node, variables: defaultsOf(node).variables.map((variable) => (variable.key === name ? { ...variable, value, enabled: true } : variable)) });
+    await updateCollections((own) => own.map((item) => (item.id !== collection!.id ? item : withValue(changeItems(item, (entry) => [withValue(entry)])))));
+  };
+
   type Sent = Pick<RequestTab, 'id' | 'name' | 'collectionId' | 'requestId' | 'draft'>;
   const sending = useRef(new Map<string, AbortController>());
   const cancel = (id: string) => sending.current.get(id)?.abort();
 
   /** Sends a request, saves its values and adds it to the history. Gives null when it was cancelled. */
-  const deliver = async ({ id, name, collectionId, requestId, draft }: Sent, environment: string, { given = {}, onResponse }: { given?: Record<string, unknown>; onResponse?: (response: ResponseData) => void } = {}): Promise<ResponseData | null> => {
+  const deliver = async ({ id, name, collectionId, requestId, draft }: Sent, environment: string, { given = {}, onResponse, onStream }: { given?: Record<string, unknown>; onResponse?: (response: ResponseData) => void; onStream?: (text: string) => void } = {}): Promise<ResponseData | null> => {
     // Another workspace can be open when the response arrives. What it brings belongs in this one.
     const { environments, cookieJar, saveCookies, updateEnvironment } = latest.current;
     const { collection, key: place, saved: values } = placeOf(collectionId, environment);
@@ -207,7 +221,7 @@ export function useTabs(workspace: string, deps: Deps) {
       saved: { ...Object.fromEntries(Object.entries(values).map(([key, { value }]) => [key, value])), ...given },
       filesOf: requestId ?? id,
     };
-    const sent = await sendRequest(request, { ...options, signal: controller.signal }).finally(() => sending.current.delete(id));
+    const sent = await sendRequest(request, { ...options, signal: controller.signal, onStream }).finally(() => sending.current.delete(id));
     if (!sent) return null;
     const { response, forEnvironment } = sent;
     onResponse?.(response);
@@ -231,9 +245,9 @@ export function useTabs(workspace: string, deps: Deps) {
   /** Sends what is in a tab. `given` are values that were typed just now, and may not be in the environment yet. */
   const send = async (tab: RequestTab, environment = latest.current.activeEnvironment, given?: Record<string, unknown>) => {
     if (!tab.draft.url.trim() || sending.current.has(tab.id)) return;
-    updateTab(tab.id, () => ({ isSending: true, sentAt: Date.now() }));
+    updateTab(tab.id, () => ({ isSending: true, sentAt: Date.now(), streamed: undefined }));
     try {
-      await deliver(tab, environment, { given, onResponse: (response) => updateTab(tab.id, () => ({ response, isSending: false })) });
+      await deliver(tab, environment, { given, onStream: (streamed) => updateTab(tab.id, () => ({ streamed })), onResponse: (response) => updateTab(tab.id, () => ({ response, isSending: false })) });
     } finally {
       updateTab(tab.id, () => ({ isSending: false }));
     }
@@ -275,7 +289,7 @@ export function useTabs(workspace: string, deps: Deps) {
   const saveTab = async (tab: RequestTab, target?: { collectionId: string; parentId: string; name: string }) => {
     const data = toRequest(tab.draft);
     if (target) {
-      const request = { id: uuidv4(), type: 'request', name: target.name, ...data, createdAt: Date.now(), updatedAt: Date.now() };
+      const request = { id: crypto.randomUUID(), type: 'request', name: target.name, ...data, createdAt: Date.now(), updatedAt: Date.now() };
       await updateCollections((own) => own.map((item) => (item.id === target.collectionId ? addItem(item, target.parentId, request) : item)));
       moveFiles(tab.id, request.id);
       updateTab(tab.id, ({ draft }) => ({ name: target.name, saved: { name: target.name, draft: tab.draft }, draft, collectionId: target.collectionId, requestId: request.id }));
@@ -365,7 +379,7 @@ export function useTabs(workspace: string, deps: Deps) {
     placeOf,
     saveValues,
     forgetValue,
-    keepInEnvironment,
+    keepValue,
     saveTab,
   };
 }

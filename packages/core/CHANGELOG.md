@@ -5,6 +5,21 @@ All notable changes to pingpong-core will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0] - not released
+
+### Security
+- `JSONPath.set` with a path such as `$.__proto__.x` changed every object in the program. Such a path is an error now
+- Filling in variables stops at 10 million characters and 100 levels. A few short variables could fill the memory
+
+### Fixed
+- A request with checks under a wrong name, such as `asserts`, passed without them. Unknown fields at the top level of a request and in `runtime` are a problem of the file now
+- A request in a file that ends in `.yaml` never ran, and nothing said so. It is in `problems` now
+
+### Removed
+- `VariableResolver`, `AssertionEngine` and `LoadTester`. `readProject` and `startRun` have variables and checks that follow the project format, and the [command line](https://github.com/play-pingpong/pingpong-cli) does load tests
+- Types that nothing here used, such as `OAuthConfig`, `ProxyConfig` and `RetryConfig`
+- Support for Node.js before version 22
+
 ## [1.1.0] - 2026-12-26
 
 ### Security

@@ -9,15 +9,25 @@ export class FormatError extends Error {
  */
 export type Variables = Map<string, { value: unknown; literal?: boolean }>;
 
-export function fillVariables(text: string, variables: Variables, open: string[] = []): string {
+// A few short variables that contain each other could fill the memory otherwise
+const MOST_CHARACTERS = 10_000_000;
+const MOST_LEVELS = 100;
+
+export function fillVariables(text: string, variables: Variables, open: string[] = [], room = { left: MOST_CHARACTERS }): string {
   if (typeof text !== 'string') throw new FormatError(`Expected text but found ${JSON.stringify(text)}`);
+  if (open.length > MOST_LEVELS) throw new FormatError(`Variables are nested more than ${MOST_LEVELS} levels deep`);
+  const take = (value: string) => {
+    room.left -= value.length;
+    if (room.left < 0) throw new FormatError(`The text gets longer than ${MOST_CHARACTERS / 1e6} million characters`);
+    return value;
+  };
   return text.replace(/\{\{([^{}]*)\}\}/g, (_match, name: string) => {
     const variable = variables.get(name);
     if (!variable) throw new FormatError(`Unknown variable {{${name}}}`);
     if (variable.value === undefined) throw new FormatError(`Secret {{${name}}} has no value`);
     if (open.includes(name)) throw new FormatError(`Variable {{${name}}} refers back to itself`);
-    if (typeof variable.value !== 'string') return JSON.stringify(variable.value);
-    return variable.literal ? variable.value : fillVariables(variable.value, variables, [...open, name]);
+    if (typeof variable.value !== 'string') return take(JSON.stringify(variable.value));
+    return variable.literal ? take(variable.value) : fillVariables(take(variable.value), variables, [...open, name], room);
   });
 }
 

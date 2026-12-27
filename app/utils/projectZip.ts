@@ -1,6 +1,7 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 
-const isProjectFile = (path: string) => /\.(yml|suite\.yaml)$/.test(path) && !path.split('/').some((name) => name.startsWith('.') || name === '__MACOSX');
+/** Also a request that ends in .yaml, because Core says what is wrong with it */
+export const isProjectFile = (path: string): boolean => /\.ya?ml$/.test(path) && !path.split('/').some((name) => name.startsWith('.') || name === '__MACOSX');
 
 /** Reads the files of a project or a workspace in a zip. They can be inside a folder, which is how most tools zip one. */
 export function unzipProject(data: Uint8Array): Record<string, string> {

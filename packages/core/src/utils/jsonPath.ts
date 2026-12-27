@@ -87,6 +87,8 @@ export class JSONPath {
     path = path.replace(/^\$\.?/, '');
     const parts = this.parsePath(path);
     if (parts.some(({ type }) => type === 'wildcard')) throw new Error('Cannot set a value for [*]');
+    // These would change every object in the program, not only this copy
+    if (parts.some(({ value: name }) => ['__proto__', 'constructor', 'prototype'].includes(name))) throw new Error(`Cannot set ${path}`);
     const result = JSON.parse(JSON.stringify(data)); // Deep clone
     let current = result;
 
