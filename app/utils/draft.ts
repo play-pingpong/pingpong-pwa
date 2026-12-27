@@ -50,7 +50,7 @@ export interface ResponseData {
   timestamp?: string;
   assertions?: AssertionResult[];
   /** Why there is no response. `variable` has no value, and `origin` is the server that didn't answer. */
-  error?: { title: string; message: string; variable?: string; origin?: string };
+  error?: { title: string; message: string; variable?: string; origin?: string; /** It needs the passphrase */ isLocked?: boolean };
 }
 
 type Pair = { name: string; value: string };

@@ -27,8 +27,9 @@ export interface IncomingResponse {
 }
 
 /**
- * Makes one network call and rejects when there is no response. It applies the timeout, follows redirects
- * without sending `authorization` to another host, and keeps cookies between the calls of one run.
+ * Makes one network call and rejects when there is no response. It applies the timeout, and keeps cookies between the
+ * calls of one run. When it follows a redirect to another origin, it only sends `accept`, `accept-language`,
+ * `content-type` and `user-agent` there, because the other headers can hold credentials.
  */
 export type SendRequest = (request: OutgoingRequest) => Promise<IncomingResponse>;
 

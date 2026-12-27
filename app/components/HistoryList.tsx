@@ -10,7 +10,7 @@ import { toCurl } from '../utils/curl';
 import { shortUrl } from '../utils/draft';
 import { EmptyState, Method, SearchField, TONES, dayOf, formatClock, formatTime, statusTone } from './bits';
 import { confirm } from './Dialogs';
-import { useUnlock, type PassphraseTask } from './PassphraseDialog';
+import { UnlockForm, type PassphraseTask } from './PassphraseDialog';
 import { nameOf } from './PastView';
 import RowMenu from './RowMenu';
 import { Button } from './ui/button';
@@ -69,7 +69,7 @@ export default function HistoryList({ isNarrow, onPassphrase, onOpen }: { isNarr
   const again = (item: HistoryItem) => { void replay(item); onOpen(); };
   const copy = async (text: string, what: string) => { await navigator.clipboard.writeText(text); toast.success(`${what} copied`); };
 
-  if (isLocked) return <Locked />;
+  if (isLocked) return <UnlockForm title="Your history is locked">Enter your passphrase to see it. Until then, new requests and open tabs aren't kept.</UnlockForm>;
   if (!history.length) {
     return <EmptyState className="py-10" title="Nothing sent yet"><p>{settings.autoSaveHistory ? 'Each request you send shows up here, ready to send again.' : 'Saving to history is off. You can turn it on in Settings.'}</p></EmptyState>;
   }
@@ -171,27 +171,3 @@ export default function HistoryList({ isNarrow, onPassphrase, onOpen }: { isNarr
 }
 
 /** Asks for the passphrase right where the history would be */
-function Locked() {
-  const unlock = useUnlock();
-  const [passphrase, setPassphrase] = useState('');
-  const [problem, setProblem] = useState('');
-  const [isBusy, setIsBusy] = useState(false);
-  const submit = async (event: React.FormEvent) => {
-    event.preventDefault();
-    setIsBusy(true);
-    setProblem((await unlock(passphrase)) ?? '');
-    setIsBusy(false);
-  };
-  return (
-    <form className="m-auto grid w-full max-w-80 gap-4 p-6" onSubmit={submit}>
-      <Lock className="size-6 text-brand" />
-      <div className="grid gap-1">
-        <h2 className="text-base font-semibold">Your history is locked</h2>
-        <p className="text-muted-foreground">Enter your passphrase to see it. Until then, new requests and open tabs aren't kept.</p>
-      </div>
-      <label className="grid gap-1.5"><span className="text-muted-foreground">Passphrase</span><Input type="password" autoComplete="current-password" aria-invalid={!!problem} value={passphrase} onChange={(event) => { setPassphrase(event.target.value); setProblem(''); }} /></label>
-      {problem && <p role="alert" className="text-destructive">{problem}</p>}
-      <Button type="submit" disabled={!passphrase || isBusy}>Unlock history</Button>
-    </form>
-  );
-}

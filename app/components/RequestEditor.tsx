@@ -29,8 +29,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'].map((value) => ({ value, label: <Method method={value} className="text-sm" /> }));
 
-/** Method, address, Send and Save */
-export function UrlBar({ tab, isNarrow }: { tab: RequestTab; isNarrow?: boolean }) {
+/** Method, address, Send and Save. A WebSocket only has an address, because it connects where its messages are. */
+export function UrlBar({ tab, isNarrow, isWebSocket }: { tab: RequestTab; isNarrow?: boolean; isWebSocket?: boolean }) {
   const { updateDraft, send, cancel, saveTab } = useApp();
   const urlRef = useRef<EditorView | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -49,7 +49,8 @@ export function UrlBar({ tab, isNarrow }: { tab: RequestTab; isNarrow?: boolean 
 
   const barRef = useRef<HTMLDivElement>(null);
   const actions = useRef<Partial<Record<ShortcutId, () => unknown>>>({});
-  actions.current = { save, send: () => send(tab), address: () => urlRef.current?.focus() };
+  const sendNow = () => { if (!isWebSocket) void send(tab); };
+  actions.current = { save: () => { if (!isWebSocket || tab.requestId) void save(); }, send: sendNow, address: () => urlRef.current?.focus() };
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const action = actions.current[shortcutOf(event)!];
@@ -66,8 +67,8 @@ export function UrlBar({ tab, isNarrow }: { tab: RequestTab; isNarrow?: boolean 
 
   return (
     <div ref={barRef} className={cn('flex gap-2', isNarrow && 'flex-wrap')}>
-      <div className={cn('flex min-w-0 flex-1 items-center rounded-md border border-input bg-card focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/40', isNarrow && 'basis-full')}>
-        <Choice label="Method" value={draft.method} options={METHODS} onChange={(method) => updateDraft(tab.id, { method })} className="h-9 rounded-r-none border-0 border-r border-input dark:bg-transparent" />
+      <div className={cn('flex min-w-0 flex-1 items-center rounded-md border border-input bg-card focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/40', isNarrow && 'basis-full', isWebSocket && 'min-h-9')}>
+        {!isWebSocket && <Choice label="Method" value={draft.method} options={METHODS} onChange={(method) => updateDraft(tab.id, { method })} className="h-9 rounded-r-none border-0 border-r border-input dark:bg-transparent" />}
         <CodeEditor
           isSingleLine
           label="Address"
@@ -75,7 +76,7 @@ export function UrlBar({ tab, isNarrow }: { tab: RequestTab; isNarrow?: boolean 
           placeholder="https://api.example.com, or paste a cURL command"
           value={draft.url}
           onChange={(url) => updateDraft(tab.id, { url, params: [...queryFields(url), ...draft.params.filter(({ enabled }) => !enabled)] })}
-          onEnter={() => void send(tab)}
+          onEnter={sendNow}
           onPaste={(text) => {
             const pasted = fromCurl(text);
             if (pasted) updateDraft(tab.id, pasted);
@@ -84,15 +85,16 @@ export function UrlBar({ tab, isNarrow }: { tab: RequestTab; isNarrow?: boolean 
           editorRef={urlRef}
         />
       </div>
-      {tab.isSending ? (
+      {isWebSocket ? null : tab.isSending ? (
         <Button size="lg" variant="outline" className={cn('min-w-24', isNarrow && 'flex-1')} onClick={() => cancel(tab.id)}><Square /> Cancel</Button>
       ) : (
         <Button size="lg" className={cn('min-w-24', isNarrow && 'flex-1')} disabled={!draft.url.trim()} onClick={() => void send(tab)} title={`Send (${keysOf('send')})`}><Send /> Send</Button>
       )}
-      <Button variant="outline" size="icon-lg" className="relative" onClick={() => void save()} title={`${tab.requestId ? 'Save' : 'Save to a collection'} (${keysOf('save')})`} aria-label={isDirty(tab) ? 'Save changes' : 'Save'}>
+      {/* The project format has no WebSockets that every client can run */}
+      {(!isWebSocket || tab.requestId) && <Button variant="outline" size="icon-lg" className="relative" onClick={() => void save()} title={`${tab.requestId ? 'Save' : 'Save to a collection'} (${keysOf('save')})`} aria-label={isDirty(tab) ? 'Save changes' : 'Save'}>
         <Save />
         {isDirty(tab) && <span className="absolute top-1 right-1 size-1.5 rounded-full bg-brand" />}
-      </Button>
+      </Button>}
       <SaveDialog tab={tab} isOpen={isSaving} onClose={() => setIsSaving(false)} onSave={async (target) => {
         await saveTab(tab, target);
         toast.success('Request saved');

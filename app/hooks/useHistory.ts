@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
-import { v4 as uuidv4 } from 'uuid';
 import { usePassphrase } from '../contexts/PassphraseContext';
 import type { RequestData, ResponseData } from '../utils/draft';
 import { decryptData, encryptData } from '../utils/encryption';
@@ -74,7 +73,7 @@ export function useHistory(workspace: string, maxItems: number) {
         toast('Your history is locked, so this request isn\'t in it. Unlock it under History.', { id: 'history-locked' });
         return;
       }
-      const added = { ...item, response: withoutLargeBody(item.response), id: uuidv4(), timestamp: new Date().toISOString(), workspace: item.workspace ?? workspace };
+      const added = { ...item, response: withoutLargeBody(item.response), id: crypto.randomUUID(), timestamp: new Date().toISOString(), workspace: item.workspace ?? workspace };
       const saved = currentPassphrase ? await encryptItem(added, currentPassphrase) : added;
       await stored.update((all) => {
         const kept = trimHistory([saved, ...all], maxItems);

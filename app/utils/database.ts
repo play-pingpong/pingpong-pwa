@@ -1,3 +1,5 @@
+import { WITH_SECRETS, enter, seal, unseal, type Entered } from './vault';
+
 // Where the web app keeps its data. It works like the storage of an extension: names with values.
 // localStorage was too small, because browsers give it 5 MB, and IndexedDB a good part of the disk.
 
@@ -97,19 +99,28 @@ export function databaseStorage(): Storage {
     otherTabs.postMessage({ names: changed, area });
   };
 
+  const read: Storage['get'] = async (keys, area = 'local') => {
+    const store = (await open()).transaction(area).objectStore(area);
+    if (!keys) {
+      const [names, values] = await Promise.all([resultOf(store.getAllKeys()), resultOf(store.getAll())]);
+      return Object.fromEntries(names.map((name, i) => [name, values[i]]));
+    }
+    const defaults = typeof keys === 'object' && !Array.isArray(keys) ? keys : {};
+    const names = typeof keys === 'string' ? [keys] : Array.isArray(keys) ? keys : Object.keys(keys);
+    const found = await Promise.all(names.map(async (name) => [name, await resultOf(store.get(name))] as const));
+    return { ...defaults, ...Object.fromEntries(found.filter(([, value]) => value !== undefined)) };
+  };
+  /** The same names, with each value changed */
+  const each = async (items: Record<string, any>, convert: (name: string, value: any) => any) =>
+    Object.fromEntries(await Promise.all(Object.entries(items).map(async ([name, value]) => [name, await convert(name, value)])));
+
   const storage: Storage = {
-    get: async (keys, area = 'local') => {
-      const store = (await open()).transaction(area).objectStore(area);
-      if (!keys) {
-        const [names, values] = await Promise.all([resultOf(store.getAllKeys()), resultOf(store.getAll())]);
-        return Object.fromEntries(names.map((name, i) => [name, values[i]]));
-      }
-      const defaults = typeof keys === 'object' && !Array.isArray(keys) ? keys : {};
-      const names = typeof keys === 'string' ? [keys] : Array.isArray(keys) ? keys : Object.keys(keys);
-      const found = await Promise.all(names.map(async (name) => [name, await resultOf(store.get(name))] as const));
-      return { ...defaults, ...Object.fromEntries(found.filter(([, value]) => value !== undefined)) };
+    get: async (keys, area) => each(await read(keys, area), unseal),
+    set: async (items, area = 'local') => {
+      const { passphraseHash } = 'passphraseHash' in items ? items : await read('passphraseHash');
+      const stored = await each(items, (name, value) => seal(name, value, passphraseHash));
+      await change(area, Object.keys(items), (store) => { for (const [name, value] of Object.entries(stored)) store.put(value, name); }, items);
     },
-    set: (items, area = 'local') => change(area, Object.keys(items), (store) => { for (const [name, value] of Object.entries(items)) store.put(value, name); }, items),
     remove: (keys, area = 'local') => change(area, [keys].flat(), (store) => { for (const name of [keys].flat()) store.delete(name); }),
     clear: (area = 'local') => change(area, null, (store) => { store.clear(); }),
     onChanged: (listener, area) => {
@@ -122,3 +133,22 @@ export function databaseStorage(): Storage {
 }
 
 export const storage = databaseStorage();
+
+/**
+ * Encrypts all secret values with another passphrase, or with none any more, and also those that were added while it
+ * wasn't entered. Everything is saved at once, because a passphrase that fits only a part of it would lose the rest.
+ */
+export async function reseal(next: Entered | null): Promise<void> {
+  const write = async () => {
+    const all = await storage.get(WITH_SECRETS);
+    const before = enter(next);
+    try {
+      await storage.set({ ...all, passphraseHash: next?.check ?? null });
+    } catch (error) {
+      enter(before);
+      throw error;
+    }
+  };
+  // Nobody may change one of them in between, see updateStored
+  await WITH_SECRETS.reduce<() => Promise<void>>((inner, name) => async () => { await navigator.locks.request(`stored:${name}`, inner); }, write)();
+}

@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { ChevronRight, FolderOpen, Send, Upload, type LucideIcon } from 'lucide-react';
-import { v4 as uuidv4 } from 'uuid';
 import { cn } from 'cn';
 import { useApp } from '../contexts/AppContext';
 import type { RequestTab } from '../hooks/useTabs';
@@ -35,7 +34,7 @@ export default function FirstStart({ tab, isNarrow }: { tab: RequestTab; isNarro
     updateDraft(tab.id, pasted);
   };
   const lookAtExample = async () => {
-    const example = exampleCollection(uuidv4);
+    const example = exampleCollection(() => crypto.randomUUID());
     await updateCollections((all) => [...all, example]);
     openScreen({ kind: 'runner', collectionId: example.id });
   };

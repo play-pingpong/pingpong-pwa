@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { v4 as uuidv4 } from 'uuid';
 import { usePassphrase } from '../contexts/PassphraseContext';
 import { decryptData, encryptData } from '../utils/encryption';
 import { useStored } from './useStored';
@@ -20,7 +19,7 @@ const without = <T,>(all: Record<string, T>, keys: string[]): Record<string, T> 
 export function useKeptTabs<T extends object>(content: T, restore: (left: T[]) => void) {
   const { isLoading, isPassphraseSet, currentPassphrase } = usePassphrase();
   const stored = useStored<Record<string, Kept>>('openTabs', {});
-  const [page] = useState(uuidv4);
+  const [page] = useState(() => crypto.randomUUID());
   const isLocked = isPassphraseSet && !currentPassphrase;
   const isWaiting = isLoading || stored.isLoading || isLocked;
 

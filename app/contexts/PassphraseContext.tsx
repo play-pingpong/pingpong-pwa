@@ -1,30 +1,38 @@
 import React, { createContext, useContext, useState } from 'react';
 import { useStored } from '../hooks/useStored';
+import { reseal } from '../utils/database';
 import { isOlderCheck, passphraseCheck, verifyPassphrase } from '../utils/encryption';
+import { enter } from '../utils/vault';
 
-/** The passphrase of the history. It is only kept while the page is open. */
+/** The passphrase of the history and the secret values. It is only kept while the page is open. */
 function usePassphraseState() {
   // Text that recognizes the passphrase, or null when none is set
   const check = useStored<string | null>('passphraseHash', null);
   const [entered, setEntered] = useState<{ passphrase: string; check: string } | null>(null);
 
-  const setPassphrase = async (passphrase: string) => {
-    const next = await passphraseCheck(passphrase);
-    setEntered({ passphrase, check: next });
-    await check.update(() => next);
+  const keep = async (passphrase: string, check: string) => {
+    await reseal({ passphrase, check });
+    setEntered({ passphrase, check });
   };
+  const setPassphrase = async (passphrase: string) => keep(passphrase, await passphraseCheck(passphrase));
   return {
     isLoading: check.isLoading,
     isPassphraseSet: !!check.value,
     // When another page sets, changes or removes the passphrase, the one entered here no longer counts
     currentPassphrase: check.value && entered?.check === check.value ? entered.passphrase : null,
     setPassphrase,
-    clearPassphrase: () => check.update(() => null),
-    validatePassphrase: async (passphrase: string): Promise<boolean> => !check.value || verifyPassphrase(passphrase, check.value),
-    /** Keeps a passphrase that was validated, to read the history and add to it */
-    unlock: async (passphrase: string) => {
-      if (check.value && isOlderCheck(check.value)) await setPassphrase(passphrase);
-      else setEntered({ passphrase, check: check.value! });
+    clearPassphrase: () => reseal(null),
+    validatePassphrase: async (passphrase: string): Promise<boolean> => {
+      if (!check.value) return true;
+      const isRight = await verifyPassphrase(passphrase, check.value);
+      if (isRight) enter({ passphrase, check: check.value });
+      return isRight;
+    },
+    /** Keeps a passphrase that was validated, to read the history and secret values. Says whether they were encrypted in an older way. */
+    unlock: async (passphrase: string): Promise<boolean> => {
+      const isOlder = !!check.value && isOlderCheck(check.value);
+      await (isOlder ? setPassphrase(passphrase) : keep(passphrase, check.value!));
+      return isOlder;
     },
   };
 }

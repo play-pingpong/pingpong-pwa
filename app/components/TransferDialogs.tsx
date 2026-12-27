@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Check, Download, FileJson, Minus, TriangleAlert, Upload } from 'lucide-react';
+import { Check, Download, FileJson, FolderOpen, Minus, TriangleAlert, Upload } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { cn } from 'cn';
 import { readProject } from '@pingpong-js/core';
@@ -7,8 +7,9 @@ import { useApp } from '../contexts/AppContext';
 import { CollectionImportExport } from '../utils/collectionImportExport';
 import { fromCurl } from '../utils/curl';
 import { newDraft } from '../utils/draft';
-import { contentsOf, readIncoming, updateFrom, type Incoming } from '../utils/importing';
+import { contentsOf, reachOf, readIncoming, readIncomingFolder, updateFrom, type Incoming } from '../utils/importing';
 import { allFolders, collectionToFiles, defaultsOf, slug, withSecretVariables, withoutTypedCredentials } from '../utils/project';
+import { askForFolder, canOpenFolders, isCancelled, linkFolder } from '../utils/projectFolder';
 import { zipProject } from '../utils/projectZip';
 import { download, formatSize, messageOf, pickFile } from './bits';
 import Choice from './Choice';
@@ -17,13 +18,16 @@ import { Button } from './ui/button';
 import { Checkbox } from './ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from './ui/dialog';
 
-let show: ((dialog: { kind: 'import' } | { kind: 'export'; collectionId: string }) => void) | undefined;
-export const openImport = (): void => show?.({ kind: 'import' });
+/** Something that was read already, and the collection it belongs to */
+interface Given { incoming: Incoming; target: string }
+type Shown = { kind: 'import'; given?: Given } | { kind: 'export'; collectionId: string };
+let show: ((dialog: Shown) => void) | undefined;
+export const openImport = (given?: Given): void => show?.({ kind: 'import', given });
 export const openExport = (collectionId: string): void => show?.({ kind: 'export', collectionId });
 
 /** Import and export. The app has one of these. */
 export function TransferDialogs() {
-  const [dialog, setDialog] = useState<{ kind: 'import' } | { kind: 'export'; collectionId: string } | null>(null);
+  const [dialog, setDialog] = useState<Shown | null>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [count, setCount] = useState(0);
   useEffect(() => {
@@ -34,7 +38,7 @@ export function TransferDialogs() {
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && close()}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-lg">
-        {dialog?.kind === 'import' && <Import key={count} onClose={close} />}
+        {dialog?.kind === 'import' && <Import key={count} given={dialog.given} onClose={close} />}
         {dialog?.kind === 'export' && <Export key={count} collectionId={dialog.collectionId} onClose={close} />}
       </DialogContent>
     </Dialog>
@@ -48,31 +52,48 @@ const Line = ({ isIn, title, more }: { isIn?: boolean; title: string; more?: str
 /** The first few names, and how many more there are */
 const listOf = (names: string[], most = 6): string => (names.length > most ? `${names.slice(0, most - 1).join(', ')} and ${names.length - most + 1} more` : names.join(', '));
 
-function Import({ onClose }: { onClose: () => void }) {
+function Import({ given, onClose }: { given?: Given; onClose: () => void }) {
   const { collections, environments, requestDefaults, openRequest, updateCollections, addEnvironments, updateEnvironment } = useApp();
   const { addWithEnvironments } = useCollectionActions();
-  const [file, setFile] = useState<File | null>(null);
-  const [incoming, setIncoming] = useState<Incoming | null>(null);
+  /** What was chosen: a file, or a folder without a size */
+  const [file, setFile] = useState<{ name: string; size?: number } | null>(given ? { name: given.incoming.folder!.handle.name } : null);
+  const [incoming, setIncoming] = useState<Incoming | null>(given?.incoming ?? null);
   const [problem, setProblem] = useState('');
-  const [target, setTarget] = useState('');
+  const [target, setTarget] = useState(given?.target ?? '');
   const [text, setText] = useState('');
   const [isOver, setIsOver] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
   const command = useMemo(() => (text.trim() ? fromCurl(text) : null), [text]);
   const current: any = collections.find(({ id }) => id === target);
   const update = useMemo(() => (current && incoming ? updateFrom(current, incoming, environments) : null), [current, incoming, environments]);
+  const shared = environments.filter(({ project }) => !project);
+  const reach = useMemo(() => {
+    if (!incoming) return null;
+    const next = reachOf(incoming.collection, incoming.environments, shared);
+    const known = current && new Set(reachOf(current, environments.filter(({ project }) => project === current.id), shared).servers);
+    return { ...next, added: known ? next.servers.filter((server) => !known.has(server)) : [] };
+  }, [incoming, current, environments]);
   const twin = incoming && collections.find(({ name }) => name === incoming.collection.name);
 
-  const read = async (chosen: File) => {
+  const take = async (chosen: { name: string; size?: number }, what: string, read: () => Promise<Incoming>) => {
     setFile(chosen);
     setText('');
     setTarget('');
     try {
-      setIncoming(await readIncoming(chosen, environments));
+      setIncoming(await read());
       setProblem('');
     } catch (error) {
       setIncoming(null);
-      setProblem(`This file can't be imported: ${messageOf(error)}`);
+      setProblem(`This ${what} can't be imported: ${messageOf(error)}`);
+    }
+  };
+  const read = (chosen: File) => take(chosen, 'file', () => readIncoming(chosen, environments));
+  const chooseFolder = async () => {
+    try {
+      const handle = await askForFolder('read');
+      await take({ name: handle.name }, 'folder', () => readIncomingFolder(handle));
+    } catch (error) {
+      if (!isCancelled(error)) setProblem(messageOf(error));
     }
   };
   const submit = async (event: React.FormEvent) => {
@@ -94,14 +115,15 @@ function Import({ onClose }: { onClose: () => void }) {
         await addWithEnvironments(incoming.collection, incoming.environments);
         toast.success(`${incoming.collection.name} imported`);
       }
+      if (incoming.folder) await linkFolder(current?.id ?? incoming.collection.id, incoming.folder);
       onClose();
     } catch (error) {
-      setProblem(`This file can't be imported: ${messageOf(error)}`);
+      setProblem(`This can't be imported: ${messageOf(error)}`);
     } finally {
       setIsBusy(false);
     }
   };
-  const choose = () => pickFile('.json,.zip', read);
+  const choose = () => pickFile('.json,.zip,.yaml,.yml', read);
   const isSame = update && !update.added.length && !update.changed.length && !update.removed.length && !update.environments.added.length && !update.environments.changed.length;
 
   return (
@@ -112,12 +134,12 @@ function Import({ onClose }: { onClose: () => void }) {
     >
       <DialogHeader>
         <DialogTitle>Import</DialogTitle>
-        <DialogDescription>Postman, OpenCollection and PingPong files, or a cURL command.</DialogDescription>
+        <DialogDescription>Postman, OpenAPI, OpenCollection and PingPong files, or a cURL command.</DialogDescription>
       </DialogHeader>
       {file ? (
         <div className={cn('flex items-center gap-3 rounded-md border bg-card p-3', isOver && 'border-ring')}>
           <FileJson className="size-5 shrink-0 text-muted-foreground" />
-          <span className="min-w-0 flex-1"><span className="block truncate">{file.name}</span><span className="block text-xs text-muted-foreground">{[incoming?.kind, formatSize(file.size)].filter(Boolean).join(', ')}</span></span>
+          <span className="min-w-0 flex-1"><span className="block truncate">{file.name}</span><span className="block text-xs text-muted-foreground">{[incoming?.kind, file.size !== undefined && formatSize(file.size)].filter(Boolean).join(', ')}</span></span>
           <Button type="button" variant="ghost" onClick={choose}>Choose another</Button>
         </div>
       ) : (
@@ -125,8 +147,9 @@ function Import({ onClose }: { onClose: () => void }) {
           <button type="button" className={cn('grid justify-items-center gap-2 rounded-md border border-dashed border-input px-4 py-7 outline-none hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring', isOver && 'border-ring bg-accent')} onClick={choose}>
             <Upload className="size-5 text-muted-foreground" />
             <span className="font-medium">Choose a file</span>
-            <span className="text-xs text-muted-foreground">Or drop it here. A project is a .zip, a Postman collection is a .json file.</span>
+            <span className="text-xs text-muted-foreground">Or drop it here. A project is a .zip. Postman collections and OpenAPI descriptions are .json or .yaml files.</span>
           </button>
+          {canOpenFolders() && <Button type="button" variant="outline" className="justify-self-start" onClick={() => void chooseFolder()}><FolderOpen /> Open a project folder</Button>}
           <label className="grid gap-1.5">
             <span className="text-muted-foreground">Or paste a cURL command</span>
             <textarea rows={3} spellCheck={false} aria-label="cURL command" className="resize-y rounded-md border border-input bg-transparent p-3 font-mono text-[13px] outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40" placeholder="curl https://api.example.com/users" value={text} onChange={(event) => setText(event.target.value)} />
@@ -138,6 +161,16 @@ function Import({ onClose }: { onClose: () => void }) {
       {incoming && (
         <>
           <Section title="What comes in"><ul className="grid gap-1.5">{contentsOf(incoming).map(([title, more]) => <Line key={title} isIn title={title} more={more} />)}</ul></Section>
+          {!!reach?.servers.length && (
+            <Section title="Where it sends requests">
+              <ul className="grid gap-1.5">
+                <Line isIn title={listOf(reach.servers)} />
+                {!!reach.takes.length && <Line title={`They get ${reach.takes.some(({ isSecret }) => isSecret) ? 'secret values' : 'values'} of this workspace:`} more={listOf(reach.takes.map(({ name, isSecret }) => (isSecret ? `${name} (secret)` : name)))} />}
+                {!!reach.added.length && <Line title="It didn't send anything there before:" more={listOf(reach.added)} />}
+              </ul>
+              {!!reach.takes.length && !update && <p className="text-xs text-muted-foreground">If you don't know who made this file, import it in a workspace of its own. It can't use your values there.</p>}
+            </Section>
+          )}
           {!!incoming.leftOut.length && <Section title="What stays out"><ul className="grid gap-1.5">{incoming.leftOut.slice(0, 8).map((what) => <Line key={what} title={what} />)}{incoming.leftOut.length > 8 && <li className="pl-6.5 text-muted-foreground">And {incoming.leftOut.length - 8} more</li>}</ul></Section>}
           {!!incoming.notShown.length && <Section title="Can't be shown here, but stays in the project"><ul className="grid gap-1.5">{incoming.notShown.slice(0, 8).map((what) => <Line key={what} title={what} />)}</ul></Section>}
           <div className="grid gap-1.5">

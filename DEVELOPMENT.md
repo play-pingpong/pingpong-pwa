@@ -13,8 +13,8 @@ Core knows how a PingPong project is read and run. The app adds the user interfa
 
 ## Requirements
 
-- Node.js 20 or newer
-- [pnpm](https://pnpm.io/installation) 9
+- Node.js 22.12 or newer
+- [pnpm](https://pnpm.io/installation) 11
 
 ## Setup
 
@@ -61,7 +61,9 @@ The app uses React 19, TypeScript, Tailwind CSS 4, components based on shadcn/ui
 - **`app/utils/send.ts`** builds and sends a request.
 - **`app/utils/bridge.ts`** talks to the browser extension and decides whether a request goes through it.
 - **`app/utils/collectionRunner.ts`** runs collections and suites with the help of core.
-- **`app/utils/database.ts`** stores everything in IndexedDB.
+- **`app/utils/database.ts`** stores everything in IndexedDB. With a passphrase, `vault.ts` encrypts the secret values in it. While they are locked, `bridge.ts` refuses to send a request that has one.
+- **`app/utils/importing.ts`** reads other formats. Files come from strangers, so nothing in them is ever run, and each converter has limits.
+- **`app/utils/projectFolder.ts`** reads and saves a project in its folder.
 
 A request takes this way: a component calls `send.ts`, which fills in variables and authentication with the help of core. `bridge.ts` then sends it with `fetch`, or hands it to the [browser extension](https://github.com/play-pingpong/pingpong-extension) if the server doesn't allow web pages. The extension is updated much less often than the app, so a change to the messages in `bridge.ts` has to work with older versions of it.
 
@@ -89,7 +91,7 @@ Every push to `trunk` deploys the app to Cloudflare Workers, which serves the st
 | Deploy command | `pnpm run deploy:pwa` |
 | Preview command | `npx wrangler preview`, for pull requests |
 
-`app/wrangler.jsonc` contains the address, and `app/manifests/pwa-headers` the security headers. To host the app yourself, serve the folder `builds/pwa` from any web server. It works at any path.
+`app/wrangler.jsonc` contains the address, and `app/manifests/pwa-headers` the security headers. To host the app yourself, serve the folder `builds/pwa` from any web server. It works at any path. Send the headers in `pwa-headers` too, because they keep other code from running in the app.
 
 ## Releasing core
 

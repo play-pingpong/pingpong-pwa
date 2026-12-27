@@ -1,8 +1,8 @@
 import { Collection, ProjectPart, SavedRequest, PostmanCollection, PostmanItem } from '@pingpong-js/core';
-import { v4 as uuidv4 } from 'uuid';
 import type { Environment } from '../hooks/useEnvironments';
 import type { Auth, RequestData } from './draft';
 import { VALID_NAME, contentTypeOf, copyItem, defaultsOf, encodeForm, foldersIn, parentsOf, requestsIn } from './project';
+import { readPostmanTests } from './postmanChecks';
 import { withBracedVariables } from './workspace';
 
 /** What Postman sends when a request doesn't say it itself */
@@ -73,7 +73,7 @@ export class CollectionImportExport {
       return key && VALID_NAME.test(key);
     });
     const collection = {
-      id: uuidv4(),
+      id: crypto.randomUUID(),
       name: info.name,
       description: textOf(info.description),
       variables: variables.map(({ key, value, type, disabled }: any) => ({ key, value: String(value ?? ''), enabled: !disabled, ...(type === 'secret' && { isSecret: true }) })),
@@ -127,7 +127,7 @@ export class CollectionImportExport {
 
       // Assume it's already in PingPong format, from a version that also filled in $name
       if (data.name && Array.isArray(data.requests)) {
-        return { collection: withBracedVariables(copyItem(data, uuidv4) as Collection, environments), leftOut: [] };
+        return { collection: withBracedVariables(copyItem(data, () => crypto.randomUUID()) as Collection, environments), leftOut: [] };
       }
 
       throw new Error('Invalid collection format');
@@ -150,9 +150,9 @@ export class CollectionImportExport {
     const requests: SavedRequest[] = [];
     const folders: any[] = [];
     for (const item of items) {
-      if (hasScripts(item.event)) leftOut.push(`${item.name}: its scripts`);
       if (Array.isArray(item.item)) {
-        folders.push({ id: uuidv4(), type: 'folder', name: item.name, description: textOf(item.description), ...this.withAuth(item.auth, item.name, inherits, item.item, leftOut) });
+        if (hasScripts(item.event)) leftOut.push(`${item.name}: its scripts`);
+        folders.push({ id: crypto.randomUUID(), type: 'folder', name: item.name, description: textOf(item.description), ...this.withAuth(item.auth, item.name, inherits, item.item, leftOut) });
       } else if (item.request) {
         requests.push(this.convertPostmanItemToRequest(item, inherits, leftOut));
       }
@@ -217,13 +217,19 @@ export class CollectionImportExport {
       tell('the file in its body');
     }
 
+    // Its tests become checks where they mean the same here. Nothing of a script is ever run.
+    const events: any[] = Array.isArray(item.event) ? item.event : [];
+    const tests = events.filter(({ listen }) => listen === 'test').map(({ script }) => readPostmanTests(script?.exec ?? ''));
+    if (hasScripts(events.filter(({ listen }) => listen !== 'test'))) tell('the script that runs before it');
+    if (tests.some(({ isWhole }) => !isWhole)) tell(tests.some(({ assertions, actions }) => assertions.length + actions.length) ? 'parts of its test script' : 'its test script');
+
     const [made] = /\{\{\$\w+\}\}/.exec(JSON.stringify(request)) ?? [];
     if (made) tell(`the value of ${made}, which only Postman fills in`);
     const auth = !request.auth && inherits ? { type: 'inherit' as const } : toAuth(request.auth);
     if (!auth) tell(`its authorization, of the type ${request.auth.type}`);
 
     return {
-      id: uuidv4(),
+      id: crypto.randomUUID(),
       name: item.name,
       method: (request.method || 'GET') as any,
       url,
@@ -237,7 +243,8 @@ export class CollectionImportExport {
       disabledForm,
       description: textOf(item.description ?? request.description),
       extracts: [],
-      assertions: [],
+      assertions: tests.flatMap(({ assertions }) => assertions),
+      actions: tests.flatMap(({ actions }) => actions),
       createdAt: Date.now(),
       updatedAt: Date.now(),
     } as SavedRequest;

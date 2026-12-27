@@ -293,7 +293,10 @@ function textFor(item: any): string | undefined {
   const text: string | undefined = item.file?.text;
   const [from, to] = item.graphql ? ['http', 'graphql'] as const : ['graphql', 'http'] as const;
   if (!text || isFolder(item) || !new RegExp(`^${from}:`, 'm').test(text)) return text;
-  const { body: _body, ...details } = readOne(item.file)![from]!;
+  const written = readOne(item.file)?.[from];
+  // The file has a mistake in it, which is reported when the request runs
+  if (!written) return text;
+  const { body: _body, ...details } = written;
   return updateFile(text, [[['info', 'type'], to], [[from], undefined], [[to], details]]);
 }
 

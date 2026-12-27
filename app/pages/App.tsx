@@ -135,7 +135,7 @@ function Workbench() {
         <button type="button" className="flex h-11 shrink-0 items-center justify-between border-t px-4 outline-none hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset" onClick={() => openInBrowserTab(activeTab)}>
           Open in workspace <ArrowUpRight className="size-4" />
         </button>
-      ) : <StatusBar />}
+      ) : <StatusBar onUnlock={() => setPassphraseTask('unlock')} />}
       <CommandPalette isOpen={isSearching} onClose={() => setIsSearching(false)} onRun={() => setView((current) => (isNarrow ? 'request' : current))} />
       <PassphraseDialog task={passphraseTask} onClose={() => setPassphraseTask(null)} />
     </div>

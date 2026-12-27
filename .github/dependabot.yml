@@ -1,0 +1,10 @@
+# The actions are pinned to a commit, so that nobody can change them under us. This suggests newer ones, once a month.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

@@ -1,4 +1,5 @@
 import React, { useSyncExternalStore } from 'react';
+import { Lock } from 'lucide-react';
 import { cn } from 'cn';
 import toast from 'react-hot-toast';
 import { useApp } from '../contexts/AppContext';
@@ -26,9 +27,9 @@ function ExtensionState() {
   return STORE_URL ? <a className="underline-offset-4 hover:underline" href={STORE_URL} target="_blank" rel="noreferrer">Get the extension</a> : <span>Extension coming soon</span>;
 }
 
-/** The network, the extension, and how the response is shown */
-export default function StatusBar() {
-  const { activeTab, updateTab } = useApp();
+/** The network, the extension, whether PingPong is locked, and how the response is shown */
+export default function StatusBar({ onUnlock }: { onUnlock: () => void }) {
+  const { activeTab, updateTab, isLocked } = useApp();
   const isOnline = useSyncExternalStore(subscribe, () => navigator.onLine);
   const response = activeTab.kind === 'request' && !activeTab.response?.error ? activeTab.response : null;
   const charset = /charset=["']?([\w-]+)/i.exec(String(response?.headers['content-type'] ?? ''))?.[1] ?? 'utf-8';
@@ -37,6 +38,7 @@ export default function StatusBar() {
     <footer className="flex h-8 shrink-0 items-center gap-4 border-t px-4 text-xs text-muted-foreground">
       <span role="status" className="flex items-center gap-2"><span className={cn('size-2 rounded-full', isOnline ? 'bg-success' : 'bg-destructive')} />{isOnline ? 'Connected' : 'Offline'}</span>
       <ExtensionState />
+      {isLocked && <Button variant="link" className="h-6 px-0 text-xs" title="Your history, secret values and tokens are encrypted" onClick={onUnlock}><Lock className="size-3" /> Unlock</Button>}
       {response && (
         <>
           <span className="ml-auto" />

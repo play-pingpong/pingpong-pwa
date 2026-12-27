@@ -33,12 +33,14 @@ Its result is a normal [PingPong project](https://github.com/play-pingpong/pingp
 - Send JSON, GraphQL, XML, text and forms, including file uploads
 - Authenticate with basic auth, bearer tokens, API keys and OAuth 2.0, for one request, a folder or the whole collection
 - Paste a cURL command to import it, or copy any request as cURL
+- Follow a stream of events, or exchange messages over a WebSocket
 
 ### Build a project
 - Organize requests in folders that share headers, authentication, variables and checks
 - Switch between development, staging and production with environments, and compare their values side by side
 - Take a value from one response and use it in the next request, by clicking on it
-- Import collections from Postman and OpenCollection
+- Import collections from Postman and OpenCollection, and descriptions of an API in OpenAPI
+- Work directly in the project folder on your computer, in Chrome, Edge and other browsers built on Chromium
 - Keep several products apart with workspaces
 
 ### Test
@@ -75,8 +77,8 @@ The [PingPong browser extension](https://github.com/play-pingpong/pingpong-exten
 ## Your data stays with you
 
 - **There is no server of ours in between.** Requests go from your browser straight to the address you enter.
-- **Everything is stored in your browser:** collections, environments, settings and history. A passphrase can encrypt the history and open tabs.
-- **Secret values are never exported.** An exported project contains only their names.
+- **Everything is stored in your browser:** collections, environments, settings and history. A passphrase can encrypt the history, open tabs, secret values, tokens and passwords.
+- **Secret values are never exported.** An exported project contains only their names, and backups leave out the history, too.
 - **You are in control.** In **Settings**, you can back everything up to a file, or delete it.
 
 Clearing the browser's data for this site also deletes your projects, so export or back up what matters to you.

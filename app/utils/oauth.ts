@@ -3,6 +3,7 @@ import { fetchAnywhere } from './bridge';
 import { storage } from './database';
 import { redirectUrl, signInAt } from './signIn';
 import { updateStored } from './stored';
+import { LOCKED } from './vault';
 
 export interface Token {
   access: string;
@@ -37,7 +38,8 @@ async function askForToken({ accessTokenUrl, credentials = {} }: ProjectOAuth2, 
       ...(!inBody && { authorization: `Basic ${btoa(`${encodeURIComponent(clientId)}:${encodeURIComponent(clientSecret!)}`)}` }),
     },
     body: body.toString(),
-  }).catch(() => {
+  }).catch((error: Error) => {
+    if (error.message === LOCKED) throw error;
     throw new Error(`No answer from the token address ${new URL(url).host}`);
   });
   const answer: any = await response.json().catch(() => ({}));
@@ -55,11 +57,13 @@ async function askForToken({ accessTokenUrl, credentials = {} }: ProjectOAuth2, 
 async function signIn(auth: ProjectOAuth2): Promise<Token> {
   const { authorizationUrl, credentials, scope, pkce } = auth;
   if (!authorizationUrl) throw new Error('Auth has no sign-in address');
+  const url = new URL(authorizationUrl);
+  // An address such as javascript:… from a stranger's collection would run in this app
+  if (!/^https?:$/.test(url.protocol)) throw new Error('The sign-in address has to start with http:// or https://');
   if (pkce?.method && pkce.method !== 'S256') throw new Error(`PKCE with the method ${pkce.method} is not supported`);
   const state = random();
   const verifier = random();
   const redirect_uri = redirectUrl();
-  const url = new URL(authorizationUrl);
   const challenge = pkce?.disabled ? {} : {
     code_challenge: base64Url(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)))),
     code_challenge_method: 'S256',

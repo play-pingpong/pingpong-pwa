@@ -1,4 +1,3 @@
-import { v4 as uuidv4 } from 'uuid';
 import type { Collection } from '@pingpong-js/core';
 import type { Environment } from './useEnvironments';
 import { useStored } from './useStored';
@@ -20,7 +19,7 @@ export function useWorkspaces() {
   const switchWorkspace = (id: string) => active.update(() => id);
 
   const createWorkspace = async (name: string) => {
-    const id = uuidv4();
+    const id = crypto.randomUUID();
     await stored.update((all) => [...all, { id, name }]);
     await switchWorkspace(id);
   };
@@ -47,7 +46,7 @@ export function useWorkspaces() {
     },
     /** Adds a workspace from its files and opens it. Returns the files that can't be shown. */
     importWorkspace: async (files: Record<string, string>) => {
-      const imported = filesToWorkspace(files, uuidv4);
+      const imported = filesToWorkspace(files, () => crypto.randomUUID());
       await collections.update((all) => [...all, ...imported.collections]);
       await environments.update((all) => [...all, ...imported.environments]);
       await stored.update((all) => [...all, imported.workspace]);

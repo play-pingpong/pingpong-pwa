@@ -21,7 +21,7 @@ Core brings your PingPong projects into your own JavaScript code. It is the engi
 
 - run a project from your existing tests or scripts
 - build a tool of your own on the same [format](https://github.com/play-pingpong/pingpong-format)
-- use one of its building blocks by itself: variables, JSONPath, cookies, response checks or load tests
+- use one of its building blocks by itself: JSONPath or cookies
 
 Core never touches the network or the file system. You give it the files and a function that sends a request. That is why the same code runs in a browser, in Node.js and in tests. Its only dependency is `yaml`.
 
@@ -33,7 +33,7 @@ If you only want to run a project in a terminal or in CI, the [command line](htt
 npm install @pingpong-js/core
 ```
 
-It needs Node.js 18 or newer, or a current browser.
+It needs Node.js 22 or newer, or a current browser.
 
 ## Running a project
 
@@ -61,7 +61,7 @@ result.passed; // true or false
 result.steps;  // the outcome and the checks of each request
 ```
 
-`project.problems` lists files that couldn't be read. The `send` function above is the shortest one that works. It doesn't keep cookies or apply redirect settings. The type `SendRequest` describes everything that a complete client handles.
+`project.problems` lists files that couldn't be read. The `send` function above is the shortest one that works. It doesn't keep cookies or apply redirect settings, and `fetch` sends API keys along when a server redirects to another one. The type `SendRequest` describes everything that a complete client handles.
 
 Some requests need more from you:
 
@@ -78,21 +78,6 @@ Without `readFile` or `getToken`, a request that needs them is reported as an er
 **Changing a file:** `updateFile(text, [[['http', 'url'], newUrl]])` changes one value and keeps comments and unknown fields.
 
 ## Building blocks
-
-### Variables
-
-```typescript
-import { VariableResolver } from '@pingpong-js/core';
-
-const variables = new VariableResolver({ BASE_URL: 'https://api.example.com', 'api-key': 'secret' });
-
-variables.resolve('{{BASE_URL}}/users?key=${api-key}'); // https://api.example.com/users?key=secret
-variables.resolve('$BASE_URL costs $100');              // https://api.example.com costs $100
-variables.resolveObject({ headers: { 'X-Key': '{{api-key}}' } });
-VariableResolver.extractVariables('{{a}} and ${b}');    // ['a', 'b']
-```
-
-An unknown name in `{{…}}` or `${…}` throws an error. An unknown `$name` stays as it is, because it is often ordinary text. Values are inserted as they are, so a password may contain a `$`. The methods `set`, `get`, `delete`, `clear` and `getAll` manage the variables.
 
 ### JSONPath
 
@@ -137,56 +122,6 @@ jar.fromJSON(JSON.parse(saved));
 | `toJSON()`, `fromJSON(data)` | Saves and restores the jar |
 
 The jar doesn't know the list of public suffixes, so it can't tell that a domain such as `co.uk` belongs to nobody.
-
-### Response checks
-
-`AssertionEngine` checks a response with short, readable conditions.
-
-```typescript
-import { AssertionEngine } from '@pingpong-js/core';
-import pingpong from '@pingpong-js/fetch';
-
-const response = await pingpong.get('https://api.lemock.dev/users/1');
-const results = AssertionEngine.runAssertions(response, [
-  'status == 200',
-  'time < 1000',
-  'header.content-type contains "json"',
-  'body.id >= 1',
-  'body.name exists',
-  'body.email endsWith ".com"',
-]);
-for (const { condition, passed, message } of results) console.log(passed, condition, message);
-```
-
-| What is checked | Operators |
-|---|---|
-| `status`, `time` | `==`, `!=`, `>`, `>=`, `<`, `<=` with a number |
-| `header.name` | `==`, `!=`, `contains`, `startsWith`, `endsWith` with a text in quotes, or `exists` |
-| `body`, `body.items[0].id`, `body['first-name']` | All of the above. Numbers, `true`, `false` and `null` are written without quotes. |
-
-PingPong projects use a different, stricter set of checks, which is described in the [project format](https://github.com/play-pingpong/pingpong-format/blob/trunk/SPECIFICATION.md#assertions).
-
-### Load tests
-
-```typescript
-import { LoadTester } from '@pingpong-js/core';
-import { HttpClient } from '@pingpong-js/fetch';
-
-const client = new HttpClient();
-const tester = new LoadTester({
-  phases: [
-    { duration: 10, arrivalRate: 5 },              // 5 requests per second for 10 seconds
-    { duration: 30, arrivalRate: 5, rampTo: 50 },  // then growing to 50 per second
-  ],
-  timeout: 5000,
-  maxVusers: 100, // at most this many requests at once, further ones are skipped
-});
-
-const { metrics } = await tester.run((request) => client.send(request), { method: 'GET', url: 'https://api.example.com/users' });
-console.log(metrics.requests.completed, metrics.requests.failed, metrics.latency.p95, metrics.statusCodes);
-```
-
-An error, or a response with status 0, counts as failed. `getCurrentMetrics()` returns intermediate results, and `stop()` ends the test early. Only test servers that you are allowed to put under load.
 
 ## The PingPong family
 

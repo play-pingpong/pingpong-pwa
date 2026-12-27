@@ -139,6 +139,28 @@ export interface Project {
   problems: Map<string, string>;
 }
 
+const REQUEST_FIELDS = ['info', 'http', 'graphql', 'runtime', 'settings', 'app', 'examples', 'docs'];
+const RUNTIME_FIELDS = ['variables', 'scripts', 'assertions', 'actions'];
+
+/** Checks under a misspelled name would never run, and the request would pass without them */
+function checkRequest(data: any): ProjectRequest {
+  // People may add their own fields, such as x-team
+  const own = (part: object) => Object.keys(part).filter((name) => name.startsWith('x-'));
+  checkKeys(data, [...REQUEST_FIELDS, ...own(data)], 'The request');
+  if (data.runtime) checkKeys(data.runtime, [...RUNTIME_FIELDS, ...own(data.runtime)], 'runtime');
+  return data;
+}
+
+/** Whether a file that no client runs, because it ends in .yaml, was meant to be a request */
+function isRequest(text: string): boolean {
+  try {
+    const data = parseFile(text);
+    return !!(data.http || data.graphql);
+  } catch {
+    return false;
+  }
+}
+
 function parseFile(text: string): any {
   const data = parse(text, { logLevel: 'error' });
   if (typeof data !== 'object' || data === null || Array.isArray(data)) throw new FormatError('Expected a YAML object');
@@ -191,6 +213,7 @@ export function readProject(files: Record<string, string>): Project {
   };
   for (const [path, text] of Object.entries(files)) {
     const isSuite = path.endsWith('.suite.yaml');
+    if (!isSuite && path.endsWith('.yaml') && isRequest(text)) project.problems.set(path, 'Requests end in .yml, so this one never runs');
     if (path === 'opencollection.yml' || !(isSuite || path.endsWith('.yml'))) continue;
     try {
       const data = parseFile(text);
@@ -198,7 +221,7 @@ export function readProject(files: Record<string, string>): Project {
       if (isSuite) project.suites.set(path, checkSuite(data));
       else if (environment) project.environments.set(environment[1], data);
       else if (/(^|\/)folder\.yml$/.test(path)) project.folders.set(path, data);
-      else project.requests.set(path, data);
+      else project.requests.set(path, checkRequest(data));
     } catch (error) {
       project.problems.set(path, (error as Error).message);
     }
