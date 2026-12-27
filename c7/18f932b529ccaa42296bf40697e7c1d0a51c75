@@ -1,0 +1,177 @@
+app/utils/oauth.ts
+  s_37f4c19e9b9925::t_75dfef378dd58e 60-62
+  s_37f4c19e9b9925::t_94ae443b690445 6,41-42
+app/test/security.test.mjs
+  s_37f4c19e9b9925::t_ae2bfb894bec9c 1-157
+app/utils/vault.ts
+  s_37f4c19e9b9925::t_94ae443b690445 1-50
+app/components/RequestView.tsx
+  s_37f4c19e9b9925::t_2428eaca1870d1 2,6-7,10,22-25,30,32,38,57
+app/components/StatusBar.tsx
+  s_37f4c19e9b9925::t_baa33e47b07518 2,30-32,41
+app/components/ResponseProblem.tsx
+  s_37f4c19e9b9925::t_a8c69cced3384a 12,115,117-119,124,132,134,136
+  s_37f4c19e9b9925::t_baa33e47b07518 14,69
+  s_37f4c19e9b9925::t_2428eaca1870d1 38-48
+app/contexts/PassphraseContext.tsx
+  s_37f4c19e9b9925::t_94ae443b690445 3,5,7,13-15,17,24-35
+packages/core/CHANGELOG.md
+  s_37f4c19e9b9925::t_9a8f7edc966c02 20
+  s_37f4c19e9b9925::t_ec82a9af70eeef 8-19,21-22
+app/test/openapi.test.mjs
+  s_37f4c19e9b9925::t_baa33e47b07518 1-257
+app/utils/collectionImportExport.ts
+  s_37f4c19e9b9925::t_bac2f442122bc6 5,154,220-225,246-247
+  s_37f4c19e9b9925::t_f99cdd71d99dc8 76,155,232
+  s_37f4c19e9b9925::t_9a8f7edc966c02 130
+app/utils/openapi.ts
+  s_37f4c19e9b9925::t_baa33e47b07518 1-244,246-390,392-422,424-434
+  s_37f4c19e9b9925::t_bac2f442122bc6 245,391,423
+app/components/SocketView.tsx
+  s_37f4c19e9b9925::t_2428eaca1870d1 1-86
+app/tsconfig.json
+  s_37f4c19e9b9925::t_41159a3cb20218 3-4
+  s_37f4c19e9b9925::t_27bf3f8ac0fa0d 19
+packages/core/test/format.test.mjs
+  s_37f4c19e9b9925::t_99d7fb6fd60612 109-115
+app/components/SettingsView.tsx
+  s_37f4c19e9b9925::t_baa33e47b07518 50,60,117,121
+app/utils/encryption.ts
+  s_37f4c19e9b9925::t_94ae443b690445 2-3,8-16,18-24,28-34,37-42,44-45,55-56,59-66
+app/components/TabBar.tsx
+  s_37f4c19e9b9925::t_f7b2ba1e03151b 162
+app/components/SaveDialog.tsx
+  s_37f4c19e9b9925::t_f99cdd71d99dc8 40
+app/utils/backup.ts
+  s_37f4c19e9b9925::t_94ae443b690445 12-14,17-18,20-22,24,26-28,32
+packages/core/src/format/values.ts
+  s_37f4c19e9b9925::t_ec82a9af70eeef 12-16,18-23,29-30
+app/utils/sockets.ts
+  s_37f4c19e9b9925::t_2428eaca1870d1 1-65
+app/test/live.test.mjs
+  s_37f4c19e9b9925::t_1b317cf4851d99 59
+  s_37f4c19e9b9925::t_0f8b65f553f934 1-58,60-126
+app/components/CollectionView.tsx
+  s_37f4c19e9b9925::t_0f8b65f553f934 276,284
+app/utils/draft.ts
+  s_37f4c19e9b9925::t_94ae443b690445 53
+app/components/AuthEditor.tsx
+  s_37f4c19e9b9925::t_baa33e47b07518 13
+  s_37f4c19e9b9925::t_94ae443b690445 171
+app/utils/bridge.ts
+  s_37f4c19e9b9925::t_2428eaca1870d1 94-99,102-103
+  s_37f4c19e9b9925::t_94ae443b690445 2,81-82
+packages/core/test/utils.test.mjs
+  s_37f4c19e9b9925::t_99d7fb6fd60612 1,4,67-72
+packages/core/package.json
+  s_37f4c19e9b9925::t_ec82a9af70eeef 4,49
+  s_37f4c19e9b9925::t_1044296584ea76 45-46
+packages/core/src/format/run.ts
+  s_37f4c19e9b9925::t_ec82a9af70eeef 30-32
+app/utils/send.ts
+  s_37f4c19e9b9925::t_94ae443b690445 164
+  s_37f4c19e9b9925::t_a8c69cced3384a 144
+  s_37f4c19e9b9925::t_2428eaca1870d1 7-8,24,127-128,132-143,145-147
+  s_37f4c19e9b9925::t_81bdd70b519d60 148-149
+app/utils/signIn.ts
+  s_37f4c19e9b9925::t_94ae443b690445 13-17
+  s_37f4c19e9b9925::t_4228a090605a53 12
+app/test/bridge.test.mjs
+  s_37f4c19e9b9925::t_0f8b65f553f934 89-97
+app/components/RequestEditor.tsx
+  s_37f4c19e9b9925::t_2428eaca1870d1 32-33,52-53,71,79,88,93-94,97
+  s_37f4c19e9b9925::t_b65f2fbbac773f 70
+app/test/postman-checks.test.mjs
+  s_37f4c19e9b9925::t_ae2bfb894bec9c 37,39,48,51,55
+  s_37f4c19e9b9925::t_75dfef378dd58e 151-154
+  s_37f4c19e9b9925::t_baa33e47b07518 1-36,38,40-47,49-50,52-54,56-150,155
+packages/core/src/format/project.ts
+  s_37f4c19e9b9925::t_ec82a9af70eeef 142-146,151-163,216,224
+  s_37f4c19e9b9925::t_27bf3f8ac0fa0d 147-150
+app/hooks/useKeptTabs.ts
+  s_37f4c19e9b9925::t_f99cdd71d99dc8 22
+app/components/RunnerView.tsx
+  s_37f4c19e9b9925::t_f99cdd71d99dc8 182
+app/utils/collectionRunner.ts
+  s_37f4c19e9b9925::t_2428eaca1870d1 54-79,97,99,101,245-246
+app/components/FirstStart.tsx
+  s_37f4c19e9b9925::t_9a8f7edc966c02 37
+app/utils/importing.ts
+  s_37f4c19e9b9925::t_a8c69cced3384a 9,22-33,39
+  s_37f4c19e9b9925::t_bac2f442122bc6 8,12,15,42-43,68-90,107,130
+packages/core/src/index.ts
+  s_37f4c19e9b9925::t_ec82a9af70eeef 6
+app/utils/projectZip.ts
+  s_37f4c19e9b9925::t_2428eaca1870d1 3-4
+app/components/HistoryList.tsx
+  s_37f4c19e9b9925::t_baa33e47b07518 13,72
+app/test/project.test.mjs
+  s_37f4c19e9b9925::t_ae2bfb894bec9c 380,383,499
+package.json
+  s_37f4c19e9b9925::t_bac2f442122bc6 15
+  s_37f4c19e9b9925::t_99d7fb6fd60612 14
+app/components/CollectionTree.tsx
+  s_37f4c19e9b9925::t_9a8f7edc966c02 55,229
+  s_37f4c19e9b9925::t_a8c69cced3384a 2,10-12,52,64-96,263-266
+  s_37f4c19e9b9925::t_f99cdd71d99dc8 48,145,159
+app/utils/database.ts
+  s_37f4c19e9b9925::t_94ae443b690445 1-2,102-116,118-122,136-154
+packages/core/src/utils/jsonPath.ts
+  s_37f4c19e9b9925::t_ec82a9af70eeef 90-91
+app/utils/postmanChecks.ts
+  s_37f4c19e9b9925::t_bac2f442122bc6 184-185
+  s_37f4c19e9b9925::t_baa33e47b07518 1-183,186-345
+app/pages/App.tsx
+  s_37f4c19e9b9925::t_baa33e47b07518 138
+app/utils/project.ts
+  s_37f4c19e9b9925::t_99d7fb6fd60612 296-299
+app/hooks/useTabs.ts
+  s_37f4c19e9b9925::t_f99cdd71d99dc8 79,152,292
+  s_37f4c19e9b9925::t_0f8b65f553f934 196-197,200-201
+  s_37f4c19e9b9925::t_2428eaca1870d1 12,29-30,94,158,211,224,248,250
+  s_37f4c19e9b9925::t_a8c69cced3384a 9,195,198-199,202-205,382
+app/components/TransferDialogs.tsx
+  s_37f4c19e9b9925::t_a8c69cced3384a 2,10,12,21-25,30,41,55,58-60,62,78,83,87-96,118,121,142,152
+  s_37f4c19e9b9925::t_bac2f442122bc6 69-75,126,137,150,164-173
+app/hooks/useWorkspaces.ts
+  s_37f4c19e9b9925::t_9a8f7edc966c02 49
+  s_37f4c19e9b9925::t_f99cdd71d99dc8 22
+app/hooks/useHistory.ts
+  s_37f4c19e9b9925::t_f99cdd71d99dc8 76
+app/utils/projectFolder.ts
+  s_37f4c19e9b9925::t_2428eaca1870d1 1-104
+app/components/PassphraseDialog.tsx
+  s_37f4c19e9b9925::t_94ae443b690445 15-18,21,28,30,65,103,126
+  s_37f4c19e9b9925::t_baa33e47b07518 37-64
+packages/core/README.md
+  s_37f4c19e9b9925::t_ec82a9af70eeef 24,36,64
+app/package.json
+  s_37f4c19e9b9925::t_99d7fb6fd60612 8,38
+  s_37f4c19e9b9925::t_1044296584ea76 22-26,29,33,37,42,45,47,50-51
+CHANGELOG.md
+  s_37f4c19e9b9925::t_d4985ffaa944ee 7-21
+DEVELOPMENT.md
+  s_37f4c19e9b9925::t_74db8f41efb823 16-17,64-66,94
+README.md
+  s_37f4c19e9b9925::t_7c9216f186a028 36,42-43,80-81
+format
+  s_37f4c19e9b9925::t_e16654bec76af9 1
+pnpm-lock.yaml
+  s_37f4c19e9b9925::t_0952160f40399f 1-177,200-201,203-204,206-207,209-210,212-213,221-222,233,245-249,255-256,264-265,270,279-280,282-283,292-293,295-296,300-301,333-334,336-337,345-346,348-349,351-352,354-358,363-364,381-382,384-385,393-394,403-404,406-407,412-416,418-419,421-422,428-430,434-436,440-442,446-448,452-454,458-460,464-466,469,471-473,476,478-480,483,485-487,490,492-494,497,499-501,504,506-508,512-515,517-520,523-525,529-530,570,577,584,591,623-624,634-716,718-761,771-772,782-784,786-796,813-817,831-839,848-849,895,902,909,916,951-955,960-963,973-974,977-978,981-985,994-996,1006-1007,1016-1018,1023-1025,1028-1029,1040-1042,1045-1056,1060-1062,1064-1066,1078-1081,1093,1120,1122-1125,1127,1129-1132,1136,1141-1148,1150-1158,1160-1162,1164,1166-1168,1170,1172-1174,1178-1181,1183,1185-1187,1207,1209,1221,1227,1230,1232,1234,1238-1240,1242,1244,1246,1248-1250,1252-1254,1260,1263,1266,1269,1272,1275,1278,1281,1284,1287,1290,1293,1296,1299-1301,1304,1307,1310,1375,1381,1383,1385,1387,1389,1391,1393-1394,1396-1397,1399-1400,1402-1403,1405-1406,1408-1451,1453-1454,1456,1458-1466,1469-1470,1472-1473,1483,1485-1486,1498-1504,1506,1508,1519-1522,1528,1530,1597-1598,1602-1603,1615,1617-1618,1621-1623,1629,1631-1632,1634-1649,1655,1661,1663-1664,1668-1692,1700,1702-1703,1705-1706,1708,1710-1712
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c718f932b529ccaa42296bf40697e7c1d0a51c75",
+  "prompts": {},
+  "sessions": {
+    "s_37f4c19e9b9925": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ae5e1d21-8a50-43ca-bef5-a0555ce96fda",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Devendra Pratap <dps.manit@gmail.com>"
+    }
+  }
+}
