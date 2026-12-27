@@ -133,8 +133,9 @@ export function RequestSections({ tab, preview, isNarrow }: { tab: RequestTab; p
 
   return (
     <Tabs value={section} onValueChange={(value) => setSection(value as Section)} className={cn(isNarrow ? 'max-h-[60%] shrink-0' : 'h-full')}>
-      <div className="flex shrink-0 border-b">
-        <TabsList ref={listRef} className="min-w-0 flex-1 border-0 pl-2">
+      {/* As high as the header of the response beside it, with its line */}
+      <div className="flex h-10 shrink-0 border-b">
+        <TabsList ref={listRef} className="h-full min-w-0 flex-1 border-0 pl-2">
           {trigger('params', 'Params')}
           {trigger('auth', 'Auth')}
           {trigger('headers', 'Headers')}
@@ -144,7 +145,7 @@ export function RequestSections({ tab, preview, isNarrow }: { tab: RequestTab; p
           {section === 'settings' && trigger('settings', 'Settings')}
         </TabsList>
         <DropdownMenu>
-          <DropdownMenuTrigger render={<Button variant="ghost" size="icon" className="m-1" aria-label="More for this request" title="More" />}>
+          <DropdownMenuTrigger render={<Button variant="ghost" size="icon" className="mx-1 my-auto" aria-label="More for this request" title="More" />}>
             <Ellipsis />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-auto">
