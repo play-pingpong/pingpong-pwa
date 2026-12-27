@@ -147,9 +147,9 @@ function Import({ given, onClose }: { given?: Given; onClose: () => void }) {
           <button type="button" className={cn('grid justify-items-center gap-2 rounded-md border border-dashed border-input px-4 py-7 outline-none hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring', isOver && 'border-ring bg-accent')} onClick={choose}>
             <Upload className="size-5 text-muted-foreground" />
             <span className="font-medium">Choose a file</span>
-            <span className="text-xs text-muted-foreground">Or drop it here. A project is a .zip. Postman collections and OpenAPI descriptions are .json or .yaml files.</span>
+            <span className="text-xs text-muted-foreground">Or drop it here. A PingPong collection is a .zip. Postman collections and OpenAPI descriptions are .json or .yaml files.</span>
           </button>
-          {canOpenFolders() && <Button type="button" variant="outline" className="justify-self-start" onClick={() => void chooseFolder()}><FolderOpen /> Open a project folder</Button>}
+          {canOpenFolders() && <Button type="button" variant="outline" className="justify-self-start" onClick={() => void chooseFolder()}><FolderOpen /> Open a collection folder</Button>}
           <label className="grid gap-1.5">
             <span className="text-muted-foreground">Or paste a cURL command</span>
             <textarea rows={3} spellCheck={false} aria-label="cURL command" className="resize-y rounded-md border border-input bg-transparent p-3 font-mono text-[13px] outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40" placeholder="curl https://api.example.com/users" value={text} onChange={(event) => setText(event.target.value)} />
@@ -165,14 +165,14 @@ function Import({ given, onClose }: { given?: Given; onClose: () => void }) {
             <Section title="Where it sends requests">
               <ul className="grid gap-1.5">
                 <Line isIn title={listOf(reach.servers)} />
-                {!!reach.takes.length && <Line title={`They get ${reach.takes.some(({ isSecret }) => isSecret) ? 'secret values' : 'values'} of this workspace:`} more={listOf(reach.takes.map(({ name, isSecret }) => (isSecret ? `${name} (secret)` : name)))} />}
+                {!!reach.takes.length && <Line title={`They get ${reach.takes.some(({ isSecret }) => isSecret) ? 'secret values' : 'values'} of this project:`} more={listOf(reach.takes.map(({ name, isSecret }) => (isSecret ? `${name} (secret)` : name)))} />}
                 {!!reach.added.length && <Line title="It didn't send anything there before:" more={listOf(reach.added)} />}
               </ul>
-              {!!reach.takes.length && !update && <p className="text-xs text-muted-foreground">If you don't know who made this file, import it in a workspace of its own. It can't use your values there.</p>}
+              {!!reach.takes.length && !update && <p className="text-xs text-muted-foreground">If you don't know who made this file, import it in a project of its own. It can't use your values there.</p>}
             </Section>
           )}
           {!!incoming.leftOut.length && <Section title="What stays out"><ul className="grid gap-1.5">{incoming.leftOut.slice(0, 8).map((what) => <Line key={what} title={what} />)}{incoming.leftOut.length > 8 && <li className="pl-6.5 text-muted-foreground">And {incoming.leftOut.length - 8} more</li>}</ul></Section>}
-          {!!incoming.notShown.length && <Section title="Can't be shown here, but stays in the project"><ul className="grid gap-1.5">{incoming.notShown.slice(0, 8).map((what) => <Line key={what} title={what} />)}</ul></Section>}
+          {!!incoming.notShown.length && <Section title="Can't be shown here, but stays in the collection"><ul className="grid gap-1.5">{incoming.notShown.slice(0, 8).map((what) => <Line key={what} title={what} />)}</ul></Section>}
           <div className="grid gap-1.5">
             <span className="text-muted-foreground">Import as</span>
             <Choice label="Import as" className="w-full" value={target} options={[{ value: '', label: 'A new collection' }, ...collections.map(({ id, name }) => ({ value: id, label: `An update of ${name}` }))]} onChange={setTarget} />
@@ -251,7 +251,7 @@ function Export({ collectionId, onClose }: { collectionId: string; onClose: () =
       <DialogHeader><DialogTitle>Export {collection.name}</DialogTitle></DialogHeader>
       <fieldset className="grid gap-2">
         <legend className="sr-only">Format</legend>
-        {option('project', 'PingPong project', 'A zip with a file for each request. Opens in PingPong and in apps that read OpenCollection.')}
+        {option('project', 'PingPong collection', 'A zip with a file for each request. Opens in PingPong and in apps that read OpenCollection.')}
         {option('postman', 'Postman collection', 'One JSON file. Without environments, suites, checks, saved values and the variables of folders.')}
       </fieldset>
       {format === 'project' && !!usable.length && (

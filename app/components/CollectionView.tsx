@@ -139,7 +139,7 @@ function Settings({ collection, node, show, isNarrow }: { collection: any; node:
       </TabsContent>
       <TabsContent value="variables" className="overflow-y-auto">
         <div className={cn(pane, 'grid gap-3')}>
-          <p className="text-muted-foreground">For the requests in {inIt}. These come before variables with the same name in {isFolder ? 'the collection and in environments' : 'the workspace\'s environments'}. Secret values stay on this device.</p>
+          <p className="text-muted-foreground">For the requests in {inIt}. These come before variables with the same name in {isFolder ? 'the collection and in environments' : 'the project\'s environments'}. Secret values stay on this device.</p>
           <VariableTable variables={form.variables} onChange={(variables) => change({ variables })} />
         </div>
       </TabsContent>

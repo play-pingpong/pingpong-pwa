@@ -41,7 +41,7 @@ Its result is a normal [PingPong project](https://github.com/play-pingpong/pingp
 - Take a value from one response and use it in the next request, by clicking on it
 - Import collections from Postman and OpenCollection, and descriptions of an API in OpenAPI
 - Work directly in the project folder on your computer, in Chrome, Edge and other browsers built on Chromium
-- Keep several products apart with workspaces
+- Give each API or app its own project, with its collections, environments and history. Everything starts in the default project.
 
 ### Test
 - Check the status, headers, body and response time

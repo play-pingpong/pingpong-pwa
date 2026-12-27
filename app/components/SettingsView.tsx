@@ -47,7 +47,7 @@ export default function SettingsView({ isNarrow, onPassphrase }: { isNarrow: boo
   const exportData = async () => {
     const isAllowed = await confirm({
       title: 'Back up everything?',
-      description: 'The file has every workspace with its collections and environments, and your settings. The history, secret variables, credentials in Auth and in headers, cookies and your passphrase are left out. Addresses, bodies and files of imported collections are in it as they are, so check them before you share the file.',
+      description: 'The file has every project with its collections and environments, and your settings. The history, secret variables, credentials in Auth and in headers, cookies and your passphrase are left out. Addresses, bodies and files of imported collections are in it as they are, so check them before you share the file.',
       action: 'Save the file',
       isSafe: true,
     });
@@ -57,7 +57,7 @@ export default function SettingsView({ isNarrow, onPassphrase }: { isNarrow: boo
     try {
       const { history } = await storage.get('history');
       const data = fromBackup(JSON.parse(await file.text()), history);
-      if (!(await confirm({ title: `Restore ${file.name}?`, description: `This replaces the workspaces, collections, environments${data.history ? ', history' : ''} and settings you have now with the ones in the file.${data.history ? '' : ' Your history stays.'} It can't be undone.`, action: 'Replace my data' }))) return;
+      if (!(await confirm({ title: `Restore ${file.name}?`, description: `This replaces the projects, collections, environments${data.history ? ', history' : ''} and settings you have now with the ones in the file.${data.history ? '' : ' Your history stays.'} It can't be undone.`, action: 'Replace my data' }))) return;
       await storage.set(data);
       location.reload();
     } catch (error) {
@@ -65,7 +65,7 @@ export default function SettingsView({ isNarrow, onPassphrase }: { isNarrow: boo
     }
   });
   const clearData = async () => {
-    if (!(await confirm({ title: 'Delete all data?', description: 'This deletes every workspace, collection, environment, cookie and setting, and the whole history. It can\'t be undone.', action: 'Delete everything' }))) return;
+    if (!(await confirm({ title: 'Delete all data?', description: 'This deletes every project, collection, environment, cookie and setting, and the whole history. It can\'t be undone.', action: 'Delete everything' }))) return;
     await storage.clear();
     await storage.clear('sync');
     location.reload();
@@ -111,7 +111,7 @@ export default function SettingsView({ isNarrow, onPassphrase }: { isNarrow: boo
             </Section>
             <Section title="History">
               <Row label="Save requests to the history"><Switch aria-label="Save requests to the history" checked={settings.autoSaveHistory} onCheckedChange={(autoSaveHistory) => updateSettings({ autoSaveHistory })} /></Row>
-              <Row label="Keep" note={`For each workspace. Bodies over ${MOST_IN_BODY / 1e6} MB aren't kept.`}><span className="w-36 shrink-0"><Amount label="How many requests to keep" unit="requests" min={10} max={1000} value={settings.maxHistoryItems} onChange={(maxHistoryItems) => updateSettings({ maxHistoryItems })} /></span></Row>
+              <Row label="Keep" note={`For each project. Bodies over ${MOST_IN_BODY / 1e6} MB aren't kept.`}><span className="w-36 shrink-0"><Amount label="How many requests to keep" unit="requests" min={10} max={1000} value={settings.maxHistoryItems} onChange={(maxHistoryItems) => updateSettings({ maxHistoryItems })} /></span></Row>
               <Row
                 label={<span className="flex items-center gap-2">{isPassphraseSet ? <Lock className="size-4 text-success" /> : <LockOpen className="size-4 text-muted-foreground" />}{isPassphraseSet ? 'Encrypted with a passphrase' : 'Not encrypted'}</span>}
                 note={isPassphraseSet ? 'PingPong asks for it once each time you open it.' : 'With a passphrase, the history, secret values, tokens and passwords are encrypted. Without one, anyone who can use this browser profile can read them.'}
@@ -132,7 +132,7 @@ export default function SettingsView({ isNarrow, onPassphrase }: { isNarrow: boo
               </div>
               <div className="grid gap-4 border-t pt-4">
                 <Row label="Reset the settings" note="Your data and passphrase stay."><Button variant="outline" onClick={reset}><RotateCcw /> Reset settings</Button></Row>
-                <Row label="Delete all data" note="Every workspace, collection, environment and the history."><Button variant="destructive" onClick={clearData}><Trash2 /> Delete</Button></Row>
+                <Row label="Delete all data" note="Every project, collection, environment and the history."><Button variant="destructive" onClick={clearData}><Trash2 /> Delete</Button></Row>
               </div>
             </Section>
             <Section title="Shortcuts">

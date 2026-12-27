@@ -12,7 +12,7 @@ import { suitesOf } from './suites';
 import { needsOf, textAround } from './variables';
 
 export interface Incoming {
-  kind: 'PingPong or OpenCollection project' | 'Postman collection' | 'OpenAPI description' | 'PingPong collection';
+  kind: 'PingPong or OpenCollection files' | 'Postman collection' | 'OpenAPI description' | 'PingPong collection';
   collection: Collection;
   environments: Environment[];
   /** What has no place here, and isn't imported */
@@ -24,12 +24,12 @@ export interface Incoming {
 }
 
 function fromFiles(files: Record<string, string>): Incoming {
-  if (files['workspace.yml']) throw new Error('it has a whole workspace. Use Import a workspace in the workspace menu.');
-  return { kind: 'PingPong or OpenCollection project', leftOut: [], ...filesToCollection(files, () => crypto.randomUUID()) };
+  if (files['workspace.yml']) throw new Error('it has a whole project. Use Import a project in the project menu.');
+  return { kind: 'PingPong or OpenCollection files', leftOut: [], ...filesToCollection(files, () => crypto.randomUUID()) };
 }
 export async function readIncomingFolder(handle: any): Promise<Incoming> {
   const files = await readFolder(handle);
-  if (!files['opencollection.yml'] && !files['workspace.yml']) throw new Error('it has no opencollection.yml. Choose the folder of a project.');
+  if (!files['opencollection.yml'] && !files['workspace.yml']) throw new Error('it has no opencollection.yml. Choose the folder of a collection.');
   return { ...fromFiles(files), folder: { handle, files } };
 }
 
