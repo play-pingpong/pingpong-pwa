@@ -9,7 +9,7 @@ What is new in the web app and the browser extension. [`core`](packages/core/CHA
 - With a passphrase, secret values, sign-in tokens, and passwords and keys typed in requests are encrypted too, not only the history and open tabs. A request that needs one asks for the passphrase first
 - Each passphrase has a salt of its own, and guessing one takes six times as long. What is encrypted already is encrypted again when you unlock it
 - Backups no longer have the history, because responses often hold tokens
-- An import shows which servers its requests go to, and which values of your workspace they would get
+- An import shows which servers its requests go to, and which values of your project they would get
 - Checks under a wrong name, such as `asserts`, are reported. They used to be left out, and the request passed
 
 ### Added
@@ -20,6 +20,8 @@ What is new in the web app and the browser extension. [`core`](packages/core/CHA
 - **WebSockets**: enter an address that starts with `ws://` or `wss://` to connect and exchange messages
 
 ### Changed
+- Workspaces are now called projects, and the first one is the default project. Everything in them stays as it is, and their files too
+- **Import a project** also takes one that is nothing but a collection
 - **New Design**: Every screen is rebuilt, with a light and a dark theme that follow your system
 - **Web App and Small Extension**: The app is now a web page, [www.playpingpong.app/table](https://www.playpingpong.app/table/). A small extension for Chrome, Firefox and Safari sends its requests to servers that block web pages
 - Settings, environments, collection settings and runs open in tabs, so open requests stay as they are
@@ -28,7 +30,7 @@ What is new in the web app and the browser extension. [`core`](packages/core/CHA
 - While an encrypted history is locked, new requests aren't added to it. They used to be saved unencrypted
 - Backups and exports no longer contain credentials, also those typed in a request. A message names the requests they were left out of
 - `{{name}}` is the only way to write a variable. `$name` and `${name}` in your collections are updated once, and `$id` in a GraphQL query stays as it is
-- The history keeps up to about 25 MB, and no bodies over 5 MB. The limit on the number of requests counts for each workspace
+- The history keeps up to about 25 MB, and no bodies over 5 MB. The limit on the number of requests counts for each project
 - **Postman Import** keeps authorization, also of folders and the collection, url-encoded forms, GraphQL bodies, variables, and headers and parameters that are switched off. It lists what isn't supported
 - **Postman Export** has authorization, variables, and headers that are switched off. Secret values are left out
 - The web app no longer offers to install itself. It still starts without a connection
@@ -61,7 +63,7 @@ What is new in the web app and the browser extension. [`core`](packages/core/CHA
 - Collection variables, environment binding and nested folders were ignored by the runner
 - Dropping a request on another collection deleted it
 - Open requests that weren't saved, and the results of a run, were lost when PingPong closed. They open again the next time
-- A collection run stopped when you switched to another workspace
+- A collection run stopped when you switched to another project
 - When a value couldn't be saved from a response, its checks weren't reported
 - Images, PDFs and other files were damaged. They can be saved as the server sent them
 - Requests were saved unencrypted when another open page had set the passphrase
@@ -103,7 +105,7 @@ What is new in the web app and the browser extension. [`core`](packages/core/CHA
 - **Storage Meter**: See how much PingPong keeps in the browser, and what takes it
 - Choose the text size of the editors
 - The environment menu shows the address of each environment
-- **Workspaces**: Keep the collections, environments and history of different products apart
+- **Projects**: Keep the collections, environments and history of different products apart
 - **Past Requests**: Open any request from the history to see the address, headers and body as they were sent, its response, how often and how fast it was sent, and what changed in the saved request since. Secret values and credentials are hidden
 - **Compare Responses**: See in words and line by line what changed between two responses, in their bodies and headers. Choose any earlier response for each side
 - Replay or edit any request from the history

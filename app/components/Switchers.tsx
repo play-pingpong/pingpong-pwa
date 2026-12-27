@@ -27,16 +27,16 @@ export function WorkspaceSwitcher({ withIcon }: { withIcon?: boolean }) {
   const { workspaces, workspace, collections, environments, switchWorkspace, createWorkspace, renameWorkspace, deleteWorkspace, importWorkspace } = useApp();
 
   const create = async () => {
-    const name = await askText({ title: 'New workspace', label: 'Name', action: 'Create' });
+    const name = await askText({ title: 'New project', label: 'Name', action: 'Create' });
     if (name) await createWorkspace(name);
   };
   const rename = async () => {
-    const name = await askText({ title: 'Rename workspace', label: 'Name', action: 'Rename', value: workspace.name });
+    const name = await askText({ title: 'Rename project', label: 'Name', action: 'Rename', value: workspace.name });
     if (name) await renameWorkspace(workspace.id, name);
   };
   const remove = async () => {
     const count = `${collections.length} ${collections.length === 1 ? 'collection' : 'collections'}`;
-    if (await confirm({ title: `Delete ${workspace.name}?`, description: `This deletes its ${count}, its environments and its history. It can't be undone.`, action: 'Delete workspace' })) {
+    if (await confirm({ title: `Delete ${workspace.name}?`, description: `This deletes its ${count}, its environments and its history. It can't be undone.`, action: 'Delete project' })) {
       await deleteWorkspace(workspace.id);
       toast.success(`${workspace.name} deleted`);
     }
@@ -45,9 +45,9 @@ export function WorkspaceSwitcher({ withIcon }: { withIcon?: boolean }) {
     try {
       const { workspace: added, notShown } = await importWorkspace(unzipProject(new Uint8Array(await file.arrayBuffer())));
       toast.success(`${added.name} imported`);
-      tellLeftOut('These files can\'t be shown here, but stay in the workspace:', notShown);
+      tellLeftOut('These files can\'t be shown here, but stay in the project:', notShown);
     } catch (error) {
-      toast.error(`This workspace can't be imported: ${messageOf(error)}`);
+      toast.error(`This project can't be imported: ${messageOf(error)}`);
     }
   });
   const exportZip = () => {
@@ -55,11 +55,11 @@ export function WorkspaceSwitcher({ withIcon }: { withIcon?: boolean }) {
       const { files, leftOut, typed } = workspaceToFiles(workspace, collections, environments);
       const folder = slug(workspace.name);
       download(`${folder}.zip`, zipProject(folder, files), 'application/zip');
-      toast.success('Workspace exported, without its secret values');
+      toast.success('Project exported, without its secret values');
       tellLeftOut('Not in the files:', leftOut);
       tellLeftOut(TYPED, typed);
     } catch (error) {
-      toast.error(`This workspace can't be exported: ${messageOf(error)}`);
+      toast.error(`This project can't be exported: ${messageOf(error)}`);
     }
   };
 
@@ -67,7 +67,7 @@ export function WorkspaceSwitcher({ withIcon }: { withIcon?: boolean }) {
     <DropdownMenu>
       <DropdownMenuTrigger render={<Button variant="ghost" className="min-w-0 shrink font-medium" />}>
         {withIcon && <Layers />}
-        <span className="sr-only">Workspace: </span>
+        <span className="sr-only">Project: </span>
         <span className="truncate">{workspace.name}</span>
         <ChevronDown />
       </DropdownMenuTrigger>
@@ -76,8 +76,8 @@ export function WorkspaceSwitcher({ withIcon }: { withIcon?: boolean }) {
           <DropdownMenuItem key={id} onClick={() => switchWorkspace(id)}><span className="truncate">{name}</span>{id === workspace.id && <Current />}</DropdownMenuItem>
         ))}
         <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={create}><Plus /> New workspace</DropdownMenuItem>
-        <DropdownMenuItem onClick={importZip}><Upload /> Import a workspace</DropdownMenuItem>
+        <DropdownMenuItem onClick={create}><Plus /> New project</DropdownMenuItem>
+        <DropdownMenuItem onClick={importZip}><Upload /> Import a project</DropdownMenuItem>
         <DropdownMenuItem onClick={exportZip}><Download /> Export {workspace.name}</DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={rename}><Pencil /> Rename {workspace.name}</DropdownMenuItem>

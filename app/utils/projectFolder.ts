@@ -40,7 +40,7 @@ export async function readFolder(folder: Folder): Promise<Files> {
   let count = 0;
   const visit = async (place: Folder, prefix: string, level: number): Promise<void> => {
     for await (const item of place.values()) {
-      if (++count > MOST_FILES || level > MOST_LEVELS) throw new Error('This folder has too much in it. Choose the one of the project');
+      if (++count > MOST_FILES || level > MOST_LEVELS) throw new Error('This folder has too much in it. Choose the one of the collection');
       if (item.name.startsWith('.') || item.name === 'node_modules') continue;
       if (item.kind === 'directory') await visit(item, `${prefix}${item.name}/`, level + 1);
       else if (isProjectFile(item.name)) files[prefix + item.name] = await (await item.getFile()).text();

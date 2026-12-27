@@ -287,6 +287,21 @@ test('new collections and environments join a workspace without secrets', () => 
   assert.deepEqual([...read.collections.values()].flatMap((item) => [...item.project.problems]), []);
 });
 
+test('a project that is nothing but a collection gets room for more', () => {
+  const files = { 'opencollection.yml': 'opencollection: 1.0.0\ninfo:\n  name: Shop\n', 'a.yml': 'info: {name: A, type: http}\nhttp: {method: GET, url: "https://a.test"}\n', 'environments/dev.yml': 'name: dev\nvariables: []\n' };
+  const imported = importWorkspace(files);
+  assert.deepEqual([imported.workspace.name, imported.collections.map(({ name }) => name), imported.environments.map(({ name }) => name), imported.notShown], ['Shop', ['Shop'], ['Shop / dev'], []]);
+  const exported = exportWorkspace(imported).files;
+  assert.equal(exported['collections/shop/a.yml'], files['a.yml']);
+  assert.deepEqual([...readWorkspace(exported).collections.keys()], ['collections/shop']);
+});
+
+test('the first project has its new name, unless somebody chose another', () => {
+  const { withNewName } = workspace;
+  assert.equal(withNewName({ id: 'default', name: 'My workspace' }).name, 'Default project');
+  for (const item of [{ id: 'default', name: 'Work' }, { id: 'x', name: 'My workspace' }]) assert.equal(withNewName(item), item);
+});
+
 test('a workspace environment fills in what the collection does not set itself', async () => {
   const { collections: [collection], environments } = importWorkspace(workspaceFiles());
   environments[0].variables.find(({ key }) => key === 'key').value = 'k 1';
@@ -573,7 +588,7 @@ docs: Kept
   const withToken = yamlOf(put({ ...save(request, { auth: oauth2 }) }), 'a.yml');
   assert.match(withToken, /tokenConfig:\s+placement:\s+header: Bearer/);
   assert.doesNotMatch(withToken, /left over/);
-  assert.deepEqual(leftOut, ['A: the content of a.jpg. Put it in the project folder']);
+  assert.deepEqual(leftOut, ['A: the content of a.jpg. Put it in the folder of the collection']);
   assert.doesNotMatch(yamlOf(put({ ...form, method: 'GET' }), 'a.yml'), /multipart/);
 });
 
@@ -879,7 +894,7 @@ test('a file is described before it is imported', async () => {
   const { collection } = suites.saveSuite(madeHere(), undefined, { name: 'Smoke', onFailure: 'stop', requests: [{ id: 'two' }] });
   const { files } = project.collectionToFiles(collection, [{ name: 'Dev', variables: [{ key: 'token', value: 'x', enabled: true }], project: 'c', file: { path: 'environments/dev.yml', text: '' } }]);
   const zipped = await importing.readIncoming(new File([zip.zipProject('store', files)], 'store.zip'), []);
-  assert.deepEqual([zipped.kind, zipped.leftOut, zipped.notShown], ['PingPong or OpenCollection project', [], []]);
+  assert.deepEqual([zipped.kind, zipped.leftOut, zipped.notShown], ['PingPong or OpenCollection files', [], []]);
   assert.deepEqual(importing.contentsOf(zipped), [['3 requests in 2 folders'], ['4 variables', '1 is secret'], ['Auth', 'Bearer token for the collection, API key for Refunds'], ['1 suite', 'Smoke'], ['1 environment', 'dev']]);
   const json = await importing.readIncoming(new File([postman.exportAsJSON(collection)], 'store.json'), []);
   assert.equal(json.kind, 'Postman collection');
@@ -891,7 +906,7 @@ test('a collection is updated from a file and keeps its ids, secrets and typed c
   current.environment = 'Staging';
   findRequest(current, 'One').headers = { Cookie: 'typed-3' };
   const { files } = project.collectionToFiles(project.withoutTypedCredentials(current).collection, [{ name: 'Staging', variables: [{ key: 'host', value: 'x', enabled: true }] }]);
-  const incomingFrom = (changed) => ({ kind: 'PingPong or OpenCollection project', leftOut: [], ...project.filesToCollection(changed, () => String(Math.random())) });
+  const incomingFrom = (changed) => ({ kind: 'PingPong or OpenCollection files', leftOut: [], ...project.filesToCollection(changed, () => String(Math.random())) });
   const environments = [{ name: 'Staging', variables: [] }];
 
   // The same file changes nothing

@@ -1,9 +1,10 @@
+import { useMemo } from 'react';
 import type { Collection } from '@pingpong-js/core';
 import type { Environment } from './useEnvironments';
 import { useStored } from './useStored';
 import { storage } from '../utils/database';
 import { forgetRuns } from '../utils/runs';
-import { FIRST_WORKSPACE, Workspace, belongsTo, filesToWorkspace } from '../utils/workspace';
+import { FIRST_WORKSPACE, Workspace, belongsTo, filesToWorkspace, withNewName } from '../utils/workspace';
 
 const FIRST = [FIRST_WORKSPACE];
 
@@ -14,7 +15,8 @@ export function useWorkspaces() {
   const collections = useStored<Collection[]>('collections', []);
   const environments = useStored<Environment[]>('environments', []);
   const history = useStored<any[]>('history', []);
-  const workspace = stored.value.find(({ id }) => id === active.value) ?? stored.value[0];
+  const workspaces = useMemo(() => stored.value.map(withNewName), [stored.value]);
+  const workspace = workspaces.find(({ id }) => id === active.value) ?? workspaces[0];
 
   const switchWorkspace = (id: string) => active.update(() => id);
 
@@ -25,7 +27,7 @@ export function useWorkspaces() {
   };
 
   return {
-    workspaces: stored.value,
+    workspaces,
     workspace,
     isLoading: stored.isLoading || active.isLoading,
     switchWorkspace,

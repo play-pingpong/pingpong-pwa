@@ -1,10 +1,11 @@
-import { readWorkspace, updateFile } from '@pingpong-js/core';
+import { readProject, readWorkspace, updateFile } from '@pingpong-js/core';
 import type { Collection } from '@pingpong-js/core';
 import type { Environment } from '../hooks/useEnvironments';
 import { OLD_EXAMPLE } from './example';
 import { allRequests, changeItems, collectionToFiles, environmentToFile, filesToCollection, isFolder, readVariables, slug, VALID_NAME, withoutTypedCredentials } from './project';
 
-// Converts workspaces to files and back, in the layout described in /format/README.md
+// What people see as a project is a workspace in the files and in storage, as other tools call it.
+// Converts them to files and back, in the layout described in /format/README.md
 
 export interface Workspace {
   id: string;
@@ -17,7 +18,10 @@ export interface Workspace {
 }
 
 /** Everything saved before there were workspaces belongs to this one */
-export const FIRST_WORKSPACE: Workspace = { id: 'default', name: 'My workspace' };
+export const FIRST_WORKSPACE: Workspace = { id: 'default', name: 'Default project' };
+
+/** Who never gave the first one a name of their own sees its new name */
+export const withNewName = (item: Workspace): Workspace => (item.id === FIRST_WORKSPACE.id && item.name === 'My workspace' ? { ...item, name: FIRST_WORKSPACE.name } : item);
 
 export const belongsTo = (id: string) => (item: { workspace?: string }): boolean => (item.workspace ?? FIRST_WORKSPACE.id) === id;
 
@@ -74,10 +78,22 @@ export function workspaceToFiles(workspace: Workspace, collections: Collection[]
   return { files, leftOut, typed };
 }
 
+/** A project can also be nothing but one collection. Here others can join it, so it gets a folder of its own. */
+function withRoom(files: Record<string, string>): Record<string, string> {
+  if (files['workspace.yml'] || !files['opencollection.yml']) return files;
+  const name = readProject(files).collection.info?.name || 'Imported project';
+  const folder = `collections/${slug(name)}`;
+  return {
+    ...Object.fromEntries(Object.entries(files).map(([path, text]) => [`${folder}/${path}`, text])),
+    'workspace.yml': updateFile('', [[['opencollection'], '1.0.0'], [['info', 'name'], name], [['info', 'type'], 'workspace'], [['collections'], [{ name, path: folder }]]]),
+  };
+}
+
 /** Reads a workspace with new ids. What can't be shown stays in it for the next export. */
-export function filesToWorkspace(files: Record<string, string>, newId: () => string): {
+export function filesToWorkspace(given: Record<string, string>, newId: () => string): {
   workspace: Workspace; collections: Collection[]; environments: Environment[]; notShown: string[];
 } {
+  const files = withRoom(given);
   const { name, collections: projects, environments: shared, problems, listed } = readWorkspace(files);
   const id = newId();
   const notShown = [...problems].map(([path, problem]) => `${path}: ${problem}`);

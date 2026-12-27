@@ -92,7 +92,7 @@ export default function EnvironmentsView({ show, isNarrow }: { show?: { search: 
   };
   const about = (
     <p className="text-xs leading-relaxed text-muted-foreground">
-      Use a variable in a request as <code className="font-mono text-code-variable">{'{{name}}'}</code>. Every collection in {workspace.name} can use these, except those of an imported project, which only that project uses.<br />
+      Use a variable in a request as <code className="font-mono text-code-variable">{'{{name}}'}</code>. Every collection in {workspace.name} can use these, except those that came with a collection, which only that collection uses.<br />
       Secret values stay on this device. Exports have their names only.
     </p>
   );

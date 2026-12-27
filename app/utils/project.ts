@@ -600,7 +600,7 @@ export function collectionToFiles(collection: any, environments: Environment[] =
       }
       if (request.extracts?.some(({ type }: any) => type === 'regex')) leftOut.push(`${request.name}: a variable extracted with a regular expression`);
       const sentFiles = eachFile(request.multipart).flatMap(([, type, name]) => (type === 'file' && name ? [name] : []));
-      if (sentFiles.length && !request.file?.text) leftOut.push(`${request.name}: the content of ${sentFiles.join(', ')}. Put it in the project folder`);
+      if (sentFiles.length && !request.file?.text) leftOut.push(`${request.name}: the content of ${sentFiles.join(', ')}. Put it in the folder of the collection`);
     });
 
     const folders = foldersIn(node);
@@ -724,7 +724,7 @@ export function filesToCollection(files: Record<string, string>, newId: () => st
   });
 
   const { info, docs, request } = project.collection;
-  const name = info?.name ?? 'Imported project';
+  const name = info?.name ?? 'Imported collection';
   const environments = [...project.environments].map(([file, { variables }]): Environment => ({
     name: `${name} / ${file}`,
     variables: readVariables(variables),

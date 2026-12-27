@@ -194,7 +194,7 @@ function SuiteEditor({ collection, suite, context, onRun, onRemove, onDuplicate 
         </ol>
         <Button variant="ghost" size="sm" className="justify-self-start text-brand hover:text-brand" onClick={() => setIsAdding(true)}><Plus /> Add requests</Button>
       </section>
-      <p className="text-xs text-muted-foreground">Saved in the project as <span className="font-mono">{suite.path}</span>. Every PingPong client can run it.</p>
+      <p className="text-xs text-muted-foreground">Saved in the collection as <span className="font-mono">{suite.path}</span>. Every PingPong client can run it.</p>
       <PickDialog key={String(isAdding)} isOpen={isAdding} title={`Add requests to ${form.name}`} action="Add" collection={collection} context={context} onClose={() => setIsAdding(false)} onDone={(requests) => setRequests([...form.requests, ...requests])} />
     </div>
   );
