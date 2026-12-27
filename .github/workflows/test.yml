@@ -9,44 +9,34 @@ permissions:
   contents: read
 
 jobs:
-  core:
-    name: Core
+  test:
+    name: Core and web app
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        node-version: [18.x, 20.x]
+        node-version: [22, 26]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: true # The test cases of the format
-      - uses: pnpm/action-setup@v3
-        with:
-          version: 9
-      - uses: actions/setup-node@v4
-        with:
-          node-version: ${{ matrix.node-version }}
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm run build:core
-      - run: pnpm --filter @pingpong-js/core test
-
-  app:
-    name: Web app
-    runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        node-version: [20.x, 22.x] # Tailwind 4 doesn't install on Node 18
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: true
-      - uses: pnpm/action-setup@v3
-        with:
-          version: 9
-      - uses: actions/setup-node@v4
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node-version }}
       - run: pnpm install --frozen-lockfile
       - run: pnpm run build:core
-      - run: pnpm --filter pingpong-pwa test
+      - run: pnpm run test
       - run: pnpm run type-check
       - run: pnpm run build:pwa
+
+  audit:
+    name: Known vulnerabilities
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      # Only of what people get. Those of the tools are in the alerts of the repository.
+      - run: pnpm audit --prod
