@@ -8,3 +8,8 @@
 # These have a hash of their content in their name. The path is the one in wrangler.jsonc.
 /table/assets/*
   Cache-Control: public, max-age=31536000, immutable
+
+# Icons keep their names, so a new one shows after a day. Browsers use the old one for another week while they get it.
+# Everything else has no rule: browsers ask each time whether it changed. The page and the service worker need that, so a new version is there right away.
+/table/icons/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
