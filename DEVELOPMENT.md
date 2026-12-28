@@ -91,7 +91,7 @@ Every push to `trunk` deploys the app to Cloudflare Workers, which serves the st
 | Deploy command | `pnpm run deploy:pwa` |
 | Preview command | `npx wrangler preview`, for pull requests |
 
-`app/wrangler.jsonc` contains the address, and `app/manifests/pwa-headers` the security headers. To host the app yourself, serve the folder `builds/pwa` from any web server. It works at any path. Send the headers in `pwa-headers` too, because they keep other code from running in the app.
+`app/wrangler.jsonc` contains the address, and `app/manifests/pwa-headers` the headers for security and caching. To host the app yourself, serve the folder `builds/pwa` from any web server. It works at any path. Send the headers in `pwa-headers` too, because they keep other code from running in the app.
 
 ## Releasing core
 
