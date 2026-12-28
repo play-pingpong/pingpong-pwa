@@ -1,0 +1,23 @@
+README.md
+  s_634943b9c0ae60::t_aaed17f4985ae2 92
+app/utils/bridge.ts
+  s_634943b9c0ae60::t_15db076c309c30 12
+packages/core/README.md
+  s_634943b9c0ae60::t_4e740f5d35b13e 133
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e04af5114715bc1894068d040d600b35940a6840",
+  "prompts": {},
+  "sessions": {
+    "s_634943b9c0ae60": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "50c58d5b-1271-4317-b443-9899b05eb3f2",
+        "model": "headless"
+      },
+      "human_author": "Devendra Pratap <dps.manit@gmail.com>"
+    }
+  }
+}
