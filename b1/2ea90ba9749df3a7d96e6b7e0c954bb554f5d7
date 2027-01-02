@@ -1,0 +1,29 @@
+app/components/RunnerView.tsx
+  s_3062bdbb02f4d9::t_250d8a1ad9d623 119
+app/components/SettingsView.tsx
+  s_3062bdbb02f4d9::t_100e5f524a8f5c 68
+app/contexts/AppContext.tsx
+  s_3062bdbb02f4d9::t_1f6dc2abc55bfd 17,22
+app/hooks/useTabs.ts
+  s_3062bdbb02f4d9::t_70f095527f5df4 3,211,217
+app/utils/collectionRunner.ts
+  s_3062bdbb02f4d9::t_2ba16b25364b80 1,87,97,236
+app/utils/send.ts
+  s_3062bdbb02f4d9::t_f816056a5f724e 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b12ea90ba9749df3a7d96e6b7e0c954bb554f5d7",
+  "prompts": {},
+  "sessions": {
+    "s_3062bdbb02f4d9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7b2078d1-a709-4467-928d-cba31b7b092e",
+        "model": "unknown"
+      },
+      "human_author": "Devendra Pratap <dps.manit@gmail.com>"
+    }
+  }
+}
