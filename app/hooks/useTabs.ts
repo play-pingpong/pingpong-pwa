@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-import type { Collection, CookieJar } from '@pingpong-js/core';
+import type { Collection } from '@pingpong-js/core';
 import type { Environment } from './useEnvironments';
 import type { HistoryItem } from './useHistory';
 import { useKeptTabs } from './useKeptTabs';
@@ -57,8 +57,6 @@ interface Deps {
   collections: Collection[];
   updateCollections: (change: (own: any[]) => any[]) => Promise<void>;
   addToHistory: (item: Omit<HistoryItem, 'id' | 'timestamp'>) => Promise<void>;
-  cookieJar: CookieJar;
-  saveCookies: () => Promise<void>;
 }
 
 type Open = { tabs: Tab[]; activeId: string };
@@ -210,13 +208,13 @@ export function useTabs(workspace: string, deps: Deps) {
   /** Sends a request, saves its values and adds it to the history. Gives null when it was cancelled. */
   const deliver = async ({ id, name, collectionId, requestId, draft }: Sent, environment: string, { given = {}, onResponse, onStream }: { given?: Record<string, unknown>; onResponse?: (response: ResponseData) => void; onStream?: (text: string) => void } = {}): Promise<ResponseData | null> => {
     // Another workspace can be open when the response arrives. What it brings belongs in this one.
-    const { environments, cookieJar, saveCookies, updateEnvironment } = latest.current;
+    const { environments, updateEnvironment } = latest.current;
     const { collection, key: place, saved: values } = placeOf(collectionId, environment);
     const request = toRequest(draft);
     const controller = new AbortController();
     sending.current.set(id, controller);
     const options = {
-      collection, requestId, environments, cookieJar,
+      collection, requestId, environments,
       activeEnvironment: environment,
       saved: { ...Object.fromEntries(Object.entries(values).map(([key, { value }]) => [key, value])), ...given },
       filesOf: requestId ?? id,
@@ -229,7 +227,6 @@ export function useTabs(workspace: string, deps: Deps) {
     saveValues(place, name ?? shortUrl(request.url), Object.fromEntries(Object.entries(sent.saved).filter((entry) => !isKept(entry))));
     try {
       await keepInEnvironment(collectionId, Object.fromEntries(Object.entries(sent.saved).filter(isKept)), { environment, isSecret: true, updateEnvironment });
-      if (response.headers['set-cookie']) await saveCookies();
       if (!response.error && draft.settings.autoSaveHistory) {
         const described = await describeSent(request, options).catch(() => undefined);
         // The one of now, because a passphrase can have been set since this was sent

@@ -116,7 +116,7 @@ function Runner({ tab, collection, isNarrow }: { tab: Extract<ScreenTab, { kind:
   const runnerOf = (round: number): CollectionRunner => {
     const { collection: own, environment: activeEnvironment, setup: { suite: path }, rows: data } = plan.current!;
     const existing = runners.current.get(round);
-    // Requests of a round share their values and cookies, and the next round starts without them
+    // Requests of a round share their values, and the next round starts without them
     const runner = existing ?? new CollectionRunner(own, { environments, activeEnvironment, suite: path || undefined, saved: data?.[round] });
     runners.current.set(round, runner);
     return runner;
