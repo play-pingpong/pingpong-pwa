@@ -1,4 +1,4 @@
-import { CookieJar, parseResponse, readProject, readValue, startRun } from '@pingpong-js/core';
+import { parseResponse, readProject, readValue, startRun } from '@pingpong-js/core';
 import type {
   AssertionResult, Collection, IncomingResponse, OutgoingRequest, Project, ProjectAssertion,
   ProjectSuite, RequestRunResult, SavedRequest, SuiteOptions,
@@ -43,7 +43,6 @@ export interface RunSettings {
   suite?: string;
   /** Don't expect a 2xx from requests that don't check their status */
   anyStatus?: boolean;
-  cookieJar?: CookieJar;
   /** Values that requests before this saved */
   saved?: SuiteOptions['saved'];
   /** Whose chosen files to send, when that isn't the request itself */
@@ -85,18 +84,17 @@ export const NOT_SENT = 'Not sent';
 const checkSize = ({ operator, value }: ProjectAssertion, size: number): boolean =>
   operator === 'eq' ? size === Number(value) : operator === 'gt' ? size > Number(value) : operator === 'lt' && size < Number(value);
 
-/** Runs a collection's requests on the shared engine. Requests run by one runner share variables and cookies. */
+/** Runs a collection's requests on the shared engine. Requests run by one runner share variables. */
 export class CollectionRunner {
   private project: Project;
   private paths: Map<string, string>;
   private runStep: ReturnType<typeof startRun>;
   private anyStatus: boolean;
-  private cookieJar: CookieJar;
   private suite?: ProjectSuite;
   private signal?: AbortSignal;
   private onStream?: RunSettings['onStream'];
 
-  constructor(private collection: Collection, { environments, activeEnvironment, suite, anyStatus = suite !== undefined, cookieJar, saved, filesOf, signal, onStream, ...settings }: RunSettings = {}) {
+  constructor(private collection: Collection, { environments, activeEnvironment, suite, anyStatus = suite !== undefined, saved, filesOf, signal, onStream, ...settings }: RunSettings = {}) {
     this.signal = signal;
     this.onStream = onStream;
     const inUse = collection.environment || activeEnvironment;
@@ -104,7 +102,6 @@ export class CollectionRunner {
     this.project = readProject(files);
     this.paths = paths;
     this.anyStatus = anyStatus;
-    this.cookieJar = cookieJar ?? new CookieJar();
 
     // The environment in use belongs to this collection, or counts as the workspace's. A suite's own environment
     // counts, unless another one of the same collection is in use.
@@ -225,7 +222,6 @@ export class CollectionRunner {
   }
 
   private async send({ method, url, headers, body, timeout, followRedirects }: OutgoingRequest): Promise<Received> {
-    const cookie = this.cookieJar.getCookieHeader(url);
     const controller = new AbortController();
     const stop = () => controller.abort();
     let isLate = false;
@@ -237,7 +233,7 @@ export class CollectionRunner {
     try {
       response = await fetchAnywhere(url, {
         method,
-        headers: { 'user-agent': DEFAULT_SETTINGS.userAgent, ...(cookie && { cookie }), ...headers },
+        headers: { 'user-agent': DEFAULT_SETTINGS.userAgent, ...headers },
         body,
         redirect: followRedirects ? 'follow' : 'manual',
         signal: controller.signal,
@@ -253,13 +249,6 @@ export class CollectionRunner {
     if (response.type === 'opaqueredirect') throw new Error('The server redirected. A browser can\'t show a redirect unless it follows it.');
 
     const received = Object.fromEntries(response.headers as unknown as Iterable<[string, string]>);
-    for (const header of [received['set-cookie'] ?? []].flat()) {
-      try {
-        this.cookieJar.setCookieFromHeader(header, url);
-      } catch (error) {
-        console.error('Failed to parse Set-Cookie header:', error);
-      }
-    }
     return { status: response.status, statusText: getStatusText(response.status), headers: received, size: bytes.length, ...readBody(bytes) };
   }
 

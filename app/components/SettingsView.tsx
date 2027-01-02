@@ -65,7 +65,7 @@ export default function SettingsView({ isNarrow, onPassphrase }: { isNarrow: boo
     }
   });
   const clearData = async () => {
-    if (!(await confirm({ title: 'Delete all data?', description: 'This deletes every project, collection, environment, cookie and setting, and the whole history. It can\'t be undone.', action: 'Delete everything' }))) return;
+    if (!(await confirm({ title: 'Delete all data?', description: 'This deletes every project, collection, environment and setting, and the whole history. It can\'t be undone.', action: 'Delete everything' }))) return;
     await storage.clear();
     await storage.clear('sync');
     location.reload();

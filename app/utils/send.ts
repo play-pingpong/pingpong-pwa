@@ -1,4 +1,4 @@
-import type { Collection, CookieJar, ProjectOAuth2, SavedRequest } from '@pingpong-js/core';
+import type { Collection, ProjectOAuth2, SavedRequest } from '@pingpong-js/core';
 import type { Environment } from '../hooks/useEnvironments';
 import { isCredentialHeader } from './backup';
 import { CollectionRunner, NOT_SENT, type RunResult } from './collectionRunner';
@@ -15,7 +15,6 @@ interface SendOptions {
   folderId?: string;
   environments: Environment[];
   activeEnvironment: string;
-  cookieJar?: CookieJar;
   /** Values that requests before this saved */
   saved?: Record<string, unknown>;
   /** Whose chosen files to send */
