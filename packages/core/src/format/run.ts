@@ -172,7 +172,8 @@ function buildUrl({ url, params }: ProjectRequest['http'], variables: Variables,
   });
 
   const fullQuery = [fillVariables(query, variables), extraQuery].filter(Boolean).join('&');
-  const full = fillVariables(filledPath, variables) + (fullQuery && `?${fullQuery}`);
+  // The fragment is off already, so a # is from a value, and would cut off everything after it
+  const full = (fillVariables(filledPath, variables) + (fullQuery && `?${fullQuery}`)).replace(/#/g, '%23');
   // Messages leave the filled-in url out, because it can hold secrets
   if (!/^https?:\/\//i.test(full)) throw new FormatError('The url must start with http:// or https://');
   try {

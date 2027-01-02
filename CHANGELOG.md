@@ -55,6 +55,7 @@ What is new in the web app and the browser extension. [`core`](packages/core/CHA
 
 ### Fixed
 - The PWA showed a blank page
+- A `#` in the value of a variable, such as `C# and Go`, cut off the rest of the url, and the request could still pass
 - **Run Collection** did nothing, the collection properties panel crashed, and environment variables couldn't be saved
 - Opening a saved request dropped its authorization and assertions, and rewrote its url
 - Saving a request inside a folder reported success without saving it
